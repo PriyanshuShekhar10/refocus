@@ -140,21 +140,41 @@ export function useCalendarGrid({
 
   // Current time state (updates every minute)
   const [now, setNow] = useState<Date>(new Date());
+  const lastTickAtRef = useRef<number>(Date.now());
+  // Above this, assume the interval missed its schedule (backgrounded tab,
+  // sleep, bfcache) rather than that it's merely due for its next regular
+  // tick — worth a bit more than STALE_RESYNC_MS below once per 60s ticks
+  // are accounted for.
+  const STALE_RESYNC_MS = 90_000;
+
+  const resyncIfStale = useCallback(() => {
+    if (Date.now() - lastTickAtRef.current > STALE_RESYNC_MS) {
+      lastTickAtRef.current = Date.now();
+      setNow(new Date());
+    }
+  }, []);
+
   useEffect(() => {
-    const tick = () => setNow(new Date());
+    const tick = () => {
+      lastTickAtRef.current = Date.now();
+      setNow(new Date());
+    };
     const id = setInterval(tick, 60_000);
     // setInterval is throttled (or fully paused) while the tab is backgrounded
     // or the machine sleeps, so `now` can go stale and then jump once it
-    // catches up. Force a resync as soon as the tab is visible/focused again.
+    // catches up. Force a resync as soon as the tab is visible/focused again,
+    // or the page is restored from the back/forward cache.
     const onVisible = () => {
       if (document.visibilityState === "visible") tick();
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", tick);
+    window.addEventListener("pageshow", tick);
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", tick);
+      window.removeEventListener("pageshow", tick);
     };
   }, []);
 
@@ -397,10 +417,16 @@ export function useCalendarGrid({
   const handleGridMouseMove: React.MouseEventHandler<HTMLDivElement> =
     useCallback(
       (e) => {
+        // The periodic tick can miss its schedule (sleep, deep background
+        // throttling) with no visibility/focus transition to catch it —
+        // e.g. this tab was already the sole frontmost one through a laptop
+        // sleep. Any real interaction with the grid is exactly the moment
+        // accuracy matters, so piggyback a cheap staleness check here.
+        resyncIfStale();
         lastMousePos.current = { x: e.clientX, y: e.clientY };
         computeHoverFromClient(e.clientX, e.clientY);
       },
-      [computeHoverFromClient],
+      [computeHoverFromClient, resyncIfStale],
     );
 
   const handleGridMouseLeave = useCallback(() => {
@@ -410,12 +436,13 @@ export function useCalendarGrid({
 
   const handleGridScroll: React.UIEventHandler<HTMLDivElement> =
     useCallback(() => {
+      resyncIfStale();
       if (!lastMousePos.current) {
         setHoverState(null);
         return;
       }
       computeHoverFromClient(lastMousePos.current.x, lastMousePos.current.y);
-    }, [computeHoverFromClient]);
+    }, [computeHoverFromClient, resyncIfStale]);
 
   return {
     gridRef,

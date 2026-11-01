@@ -248,20 +248,37 @@ export default function MobileCalendar() {
     }
   }, [ui.toast]);
 
+  const lastTickAtRef = useRef<number>(Date.now());
+  // The periodic tick can miss its schedule (sleep, deep background
+  // throttling) with no visibility/focus transition to catch it — e.g.
+  // this was already the sole frontmost tab through a phone/laptop sleep.
+  const resyncIfStale = useCallback(() => {
+    if (Date.now() - lastTickAtRef.current > 90_000) {
+      lastTickAtRef.current = Date.now();
+      setNow(new Date());
+    }
+  }, []);
+
   useEffect(() => {
-    const tick = () => setNow(new Date());
+    const tick = () => {
+      lastTickAtRef.current = Date.now();
+      setNow(new Date());
+    };
     const interval = setInterval(tick, 60000);
     // setInterval is throttled (or paused) while backgrounded/asleep, so
-    // resync immediately once the tab is visible/focused again.
+    // resync immediately once the tab is visible/focused again, or the
+    // page is restored from the back/forward cache.
     const onVisible = () => {
       if (document.visibilityState === "visible") tick();
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", tick);
+    window.addEventListener("pageshow", tick);
     return () => {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", tick);
+      window.removeEventListener("pageshow", tick);
     };
   }, []);
 
@@ -527,11 +544,15 @@ export default function MobileCalendar() {
     timeZone,
   ]);
 
-  const onTouchStart = useCallback((e: React.TouchEvent) => {
-    const t = e.changedTouches[0];
-    if (!t) return;
-    touchStart.current = { x: t.clientX, y: t.clientY };
-  }, []);
+  const onTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      resyncIfStale();
+      const t = e.changedTouches[0];
+      if (!t) return;
+      touchStart.current = { x: t.clientX, y: t.clientY };
+    },
+    [resyncIfStale],
+  );
 
   const onTouchEnd = useCallback(
     (e: React.TouchEvent) => {
