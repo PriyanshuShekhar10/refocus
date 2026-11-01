@@ -22,6 +22,7 @@ export const swrKeys = {
     `/api/community/welcome?cursor=${cursor}&limit=${limit}`,
   globalChat: (limit = 30) => `/api/global-chat?limit=${limit}`,
   communityMatch: "/api/community/match",
+  communityLeaderboard: "/api/community/leaderboard",
   sessions: (from: string, to: string) =>
     `/api/sessions?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
   /** Caller's future/in-progress sessions (calendar Upcoming sidebar). */

@@ -8,7 +8,8 @@ import { resolveSessionDisplayName } from "@/lib/sessionPersonalization";
 import { accumulateAttendanceStats } from "@/lib/sessionAttendanceStats";
 import { sessionParticipantIdValues } from "@/lib/sessionAttendanceQuery";
 import { resolveUserTimeZone } from "@/lib/sessionReminders";
-import { ymdInTimeZone, startOfDayInTimeZone, addDaysInTimeZone } from "@/lib/zonedTime";
+import { ymdInTimeZone, addDaysInTimeZone } from "@/lib/zonedTime";
+import { computeStreaksFromCompletedDays } from "@/lib/sessionStreaks";
 
 
 type SessionTypeBreakdown = Record<string, number>;
@@ -136,7 +137,6 @@ async function handleGet() {
   // Day boundaries are the user's own calendar day (per their timezone
   // preference, resolved above), not the server's — so "today" lines up
   // with the day the user actually experienced.
-  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
   const trendDays = 56;
   const trend: Array<{ date: string; sessions: number; minutes: number }> = [];
   const trendIndex = new Map<string, number>();
@@ -301,34 +301,11 @@ async function handleGet() {
   // day (`timeZone`, resolved above), matching how `completedDays` and the
   // trend above are keyed — so streaks track the day as the user
   // experienced it, not the server's.
-  const todayKey = ymdInTimeZone(now, timeZone);
-  const yesterdayKey = ymdInTimeZone(addDaysInTimeZone(now, -1, timeZone), timeZone);
-
-  let currentStreak = 0;
-  let cursor = startOfDayInTimeZone(now, timeZone);
-  // If no session today, start counting from yesterday (so today not yet
-  // counted doesn't break the streak before evening).
-  if (!completedDays.has(todayKey) && completedDays.has(yesterdayKey)) {
-    cursor = addDaysInTimeZone(cursor, -1, timeZone);
-  }
-  while (completedDays.has(ymdInTimeZone(cursor, timeZone))) {
-    currentStreak += 1;
-    cursor = addDaysInTimeZone(cursor, -1, timeZone);
-  }
-
-  // Longest streak: walk all completion days, find longest consecutive run.
-  // Each `day` is already a resolved local-calendar-date string, so a plain
-  // UTC-parsed diff of exactly one day correctly means "consecutive".
-  let longestStreak = 0;
-  const sortedDays = Array.from(completedDays).sort();
-  let runLength = 0;
-  let prevDayMs: number | null = null;
-  for (const day of sortedDays) {
-    const currentMs = Date.parse(`${day}T00:00:00.000Z`);
-    runLength = prevDayMs !== null && currentMs - prevDayMs === ONE_DAY_MS ? runLength + 1 : 1;
-    if (runLength > longestStreak) longestStreak = runLength;
-    prevDayMs = currentMs;
-  }
+  const { currentStreak, longestStreak } = computeStreaksFromCompletedDays(
+    completedDays,
+    now,
+    timeZone,
+  );
 
   return NextResponse.json({
     stats: {

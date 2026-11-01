@@ -5,7 +5,7 @@ import type { TabKey } from "../Sidebar/sidebar";
 
 export type MobileNavTab = "home" | "sessions" | "friends" | "community" | "more";
 
-export const MOBILE_MORE_TABS: TabKey[] = ["profile", "settings", "admin"];
+export const MOBILE_MORE_TABS: TabKey[] = ["profile", "leaderboard", "settings", "admin"];
 
 export function getMobileNavTab(activeTab: TabKey): MobileNavTab {
   if (activeTab === "dashboard") return "home";

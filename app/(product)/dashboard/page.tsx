@@ -13,6 +13,7 @@ import { OPEN_SESSION_EVENT, type SidebarProfilePreview } from "../components/Ca
 import { showsRightSidebar, tabFromParam, urlForTab } from "@/lib/dashboardTabs";
 import type { CalendarEvent } from "@/types/calendar";
 import Community from "../components/Community/Community";
+import { Leaderboard } from "../components/Leaderboard";
 import Matchmaking from "../components/Matchmaking";
 import AdminPanel from "../components/Admin/AdminPanel";
 import SessionHistory from "../components/SessionHistory";
@@ -318,6 +319,7 @@ function DashboardContent() {
     sessions: "Sessions",
     friends: "Friends",
     community: "Community",
+    leaderboard: "Leaderboard",
     settings: "Settings",
     profile: "Profile",
     matches: "Matches",
@@ -399,6 +401,11 @@ function DashboardContent() {
                   <Community onPreviewProfile={setProfilePreview} />
                 </SectionBox>
               )}
+            </TabPanel>
+            <TabPanel tab="leaderboard" activeTab={activeTab} mounted={visitedTabs.has("leaderboard")} className="h-full">
+              <SectionBox isMobile={isMobile} back={activeTab === "leaderboard" ? back : null}>
+                <div className="mx-auto max-w-[980px]"><Leaderboard /></div>
+              </SectionBox>
             </TabPanel>
             <TabPanel tab="matches" activeTab={activeTab} mounted={visitedTabs.has("matches")} className="h-full">
               <SectionBox isMobile={isMobile} back={activeTab === "matches" ? back : null}>

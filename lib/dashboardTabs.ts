@@ -11,6 +11,7 @@ export type DashboardTab =
   | "settings"
   | "friends"
   | "community"
+  | "leaderboard"
   | "matches"
   | "admin"
   /** Someone's profile, opened in place: `?tab=user&u=<username>`. */
@@ -24,6 +25,7 @@ export const DASHBOARD_TABS: readonly DashboardTab[] = [
   "settings",
   "friends",
   "community",
+  "leaderboard",
   "matches",
   "user",
 ];

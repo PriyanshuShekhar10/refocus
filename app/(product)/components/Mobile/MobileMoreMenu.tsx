@@ -6,7 +6,7 @@ import { CgProfile } from "react-icons/cg";
 import { HiOutlineShieldCheck, HiSun, HiMoon } from "react-icons/hi";
 import { BsGearFill } from "react-icons/bs";
 import { FiLogOut } from "react-icons/fi";
-import { Bug } from "lucide-react";
+import { Bug, Trophy } from "lucide-react";
 import { useState } from "react";
 import BugReportDialog from "../BugReportDialog";
 import type { TabKey } from "../Sidebar/sidebar";
@@ -32,6 +32,11 @@ const MENU_ITEMS: MenuItem[] = [
     tab: "profile",
     label: "Profile",
     icon: <CgProfile size={20} />,
+  },
+  {
+    tab: "leaderboard",
+    label: "Leaderboard",
+    icon: <Trophy size={20} />,
   },
   {
     tab: "settings",
