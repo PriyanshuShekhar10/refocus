@@ -28,6 +28,7 @@ import { useCalendarGrid } from "@/hooks/useCalendarGrid";
 import { useCommunityModeration } from "@/hooks/useCommunityModeration";
 import { buildEventsByDay } from "@/lib/calendarDayEvents";
 import { BookingModal } from "./Calendar/Modals/BookingModal";
+import { AvailablePeopleModal, type AvailablePerson } from "./Calendar/Modals/AvailablePeopleModal";
 import { Toast } from "./Calendar/Modals/Toast";
 import { ConfirmModal, partnerNoteField } from "./Calendar/Modals/ConfirmModal";
 import { SessionDetailsModal } from "./Calendar/Modals/SessionDetailsModal";
@@ -92,6 +93,14 @@ type ModalState =
       whenLabel: string;
       quiet: boolean;
     }
+  | {
+      type: "available-people";
+      start: Date;
+      preferred: DurationMin;
+      whenLabel: string;
+      quiet: boolean;
+      people: AvailablePerson[];
+    }
   | { type: "confirm-delete"; event: CalendarEvent }
   | { type: "confirm-leave"; event: CalendarEvent };
 
@@ -130,6 +139,14 @@ type UIAction =
       whenLabel: string;
     }
   | { type: "SET_CREATE_QUIET"; quiet: boolean }
+  | {
+      type: "OPEN_AVAILABLE_PEOPLE";
+      start: Date;
+      preferred: DurationMin;
+      whenLabel: string;
+      people: AvailablePerson[];
+    }
+  | { type: "SET_AVAILABLE_QUIET"; quiet: boolean }
   | { type: "OPEN_DELETE_CONFIRM"; event: CalendarEvent }
   | { type: "OPEN_LEAVE_CONFIRM"; event: CalendarEvent }
   | { type: "CLOSE_MODAL" }
@@ -188,6 +205,21 @@ function uiReducer(state: UIState, action: UIAction): UIState {
       };
     case "SET_CREATE_QUIET":
       if (state.modal.type !== "confirm-create") return state;
+      return { ...state, modal: { ...state.modal, quiet: action.quiet } };
+    case "OPEN_AVAILABLE_PEOPLE":
+      return {
+        ...state,
+        modal: {
+          type: "available-people",
+          start: action.start,
+          preferred: action.preferred,
+          whenLabel: action.whenLabel,
+          quiet: false,
+          people: action.people,
+        },
+      };
+    case "SET_AVAILABLE_QUIET":
+      if (state.modal.type !== "available-people") return state;
       return { ...state, modal: { ...state.modal, quiet: action.quiet } };
     case "OPEN_DELETE_CONFIRM":
       return {
@@ -494,6 +526,55 @@ export default function Calendar({
     }
   }, [ui.modal, createSession]);
 
+  // From the "available people" modal: book one of them instead of creating a new slot.
+  const handleBookAvailablePerson = useCallback(
+    async (sessionId: string) => {
+      if (ui.modal.type !== "available-people") return;
+      await joinSession(sessionId, ui.modal.quiet);
+    },
+    [ui.modal, joinSession],
+  );
+
+  // From the "available people" modal: fall through to the normal create-confirm flow.
+  const handleCreateInsteadOfAvailable = useCallback(() => {
+    if (ui.modal.type !== "available-people") return;
+    const { start, preferred, whenLabel } = ui.modal;
+    dispatch({ type: "OPEN_CREATE_CONFIRM", start, preferred, whenLabel });
+  }, [ui.modal]);
+
+  // Other people's open slots at the exact same start+duration — shown so a
+  // new session isn't created when someone's already free to book with.
+  const availablePeopleAt = useCallback(
+    (start: Date, durationMin: DurationMin): AvailablePerson[] => {
+      const startMs = start.getTime();
+      return events
+        .filter((ev) => {
+          const mine =
+            (ev.owner_id && currentUserId && ev.owner_id === currentUserId) ||
+            (ev.participants ?? []).some((p) => p.user_id === currentUserId);
+          if (mine) return false;
+          if ((ev.participants?.length ?? 0) >= 2) return false;
+          if (ev.durationMin !== durationMin) return false;
+          return new Date(ev.start).getTime() === startMs;
+        })
+        .map((ev) => {
+          const owner = ev.owner;
+          const name =
+            [owner?.firstname, owner?.lastname].filter(Boolean).join(" ").trim() ||
+            owner?.username ||
+            "Someone";
+          return {
+            sessionId: ev.id,
+            name,
+            username: owner?.username ?? null,
+            avatarUrl: owner?.avatar_url ?? null,
+            attendance: owner?.attendance ?? null,
+          };
+        });
+    },
+    [events, currentUserId],
+  );
+
   // Grid click handler for creating sessions
   const handleGridClick: React.MouseEventHandler<HTMLDivElement> = (e) => {
     const clickInfo = getGridClickInfo(e);
@@ -544,6 +625,19 @@ export default function Calendar({
       day: "numeric",
       year: "numeric",
     });
+
+    const people = availablePeopleAt(start, ui.createDuration);
+    if (people.length > 0) {
+      dispatch({
+        type: "OPEN_AVAILABLE_PEOPLE",
+        start,
+        preferred: ui.createDuration,
+        whenLabel,
+        people,
+      });
+      return;
+    }
+
     dispatch({
       type: "OPEN_CREATE_CONFIRM",
       start,
@@ -991,6 +1085,24 @@ export default function Calendar({
           confirmVariant="success"
           onCancel={() => dispatch({ type: "CLOSE_MODAL" })}
           onConfirm={handleCreateSession}
+        />
+      )}
+
+      {ui.modal.type === "available-people" && (
+        <AvailablePeopleModal
+          whenLabel={ui.modal.whenLabel}
+          timeRangeLabel={formatLocalTimeRange(
+            ui.modal.start,
+            addMinutes(ui.modal.start, ui.modal.preferred),
+            { hour: "numeric", minute: "2-digit", hour12: true },
+          )}
+          durationMin={ui.modal.preferred}
+          people={ui.modal.people}
+          quiet={ui.modal.quiet}
+          onChangeQuiet={(quiet) => dispatch({ type: "SET_AVAILABLE_QUIET", quiet })}
+          onBook={handleBookAvailablePerson}
+          onCreateInstead={handleCreateInsteadOfAvailable}
+          onClose={() => dispatch({ type: "CLOSE_MODAL" })}
         />
       )}
 

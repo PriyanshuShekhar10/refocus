@@ -13,6 +13,9 @@ import {
   FIRST_SESSION_REQUIRED_CODE,
   FIRST_SESSION_REQUIRED_MESSAGE,
 } from "@/lib/sessionAttendanceMessages";
+import * as sessionsApi from "@/lib/api/sessionsApi";
+import type { OpenSlotPerson } from "@/lib/api/sessionsApi";
+import { AvailablePeopleModal } from "./Calendar/Modals/AvailablePeopleModal";
 
 const BOOKABLE_DURATION: DurationMin = DEFAULT_DURATION;
 const DURATION_UNAVAILABLE_HINT =
@@ -68,6 +71,8 @@ export default function BookSessionButton({
     Array<{ start: string; end: string }>
   >([]);
   const [loadingBusy, setLoadingBusy] = useState(false);
+  const [availablePeople, setAvailablePeople] = useState<OpenSlotPerson[] | null>(null);
+  const [checkingAvailability, setCheckingAvailability] = useState(false);
 
   // Keep modal duration aligned with sidebar selection when provided.
   useEffect(() => {
@@ -190,23 +195,10 @@ export default function BookSessionButton({
     return slots;
   }, []);
 
-  const handleCreate = async () => {
-    setError(null);
-    setSuccess(null);
-    if (!srDate || srHour === null) {
-      setError("Pick date & time.");
-      return;
-    }
+  const doCreate = async () => {
+    if (!srDate || srHour === null) return;
     const startTime = new Date(srDate);
     startTime.setHours(srHour, srMinute, 0, 0);
-    if (startTime <= new Date()) {
-      setError("Cannot create a session in the past.");
-      return;
-    }
-    if (getSlotConflict(srDate, srHour, srMinute, BOOKABLE_DURATION)) {
-      setError("You already have a session during this time.");
-      return;
-    }
     const isoStart = startTime.toISOString();
     const durationMin = BOOKABLE_DURATION;
     const isoEnd = new Date(
@@ -247,6 +239,7 @@ export default function BookSessionButton({
       setTimeout(() => {
         setOpen(false);
         setSuccess(null);
+        setAvailablePeople(null);
         setSrDate(null);
         setSrHour(null);
         setSrMinute(0);
@@ -256,6 +249,80 @@ export default function BookSessionButton({
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleBookExisting = async (sessionId: string) => {
+    if (!srDate || srHour === null) return;
+    const startTime = new Date(srDate);
+    startTime.setHours(srHour, srMinute, 0, 0);
+    const isoStart = startTime.toISOString();
+    const durationMin = BOOKABLE_DURATION;
+    const isoEnd = new Date(startTime.getTime() + durationMin * 60_000).toISOString();
+
+    const result = await sessionsApi.join(sessionId, quietOwner);
+    if (!result.ok) throw new Error(result.error);
+
+    onCreated?.({
+      id: sessionId,
+      start: isoStart,
+      end: isoEnd,
+      durationMin,
+      sessionType,
+      status: "booked",
+    });
+
+    setSuccess("Booked!");
+    setTimeout(() => {
+      setOpen(false);
+      setSuccess(null);
+      setAvailablePeople(null);
+      setSrDate(null);
+      setSrHour(null);
+      setSrMinute(0);
+    }, 700);
+  };
+
+  const handleCreateInstead = () => {
+    setAvailablePeople(null);
+    void doCreate();
+  };
+
+  const handleCreate = async () => {
+    setError(null);
+    setSuccess(null);
+    if (!srDate || srHour === null) {
+      setError("Pick date & time.");
+      return;
+    }
+    const startTime = new Date(srDate);
+    startTime.setHours(srHour, srMinute, 0, 0);
+    if (startTime <= new Date()) {
+      setError("Cannot create a session in the past.");
+      return;
+    }
+    if (getSlotConflict(srDate, srHour, srMinute, BOOKABLE_DURATION)) {
+      setError("You already have a session during this time.");
+      return;
+    }
+
+    // Check if anyone else is already open at this exact slot before
+    // creating a brand-new one — let the user book with them instead.
+    setCheckingAvailability(true);
+    try {
+      const result = await sessionsApi.listOpenSlots(
+        startTime.toISOString(),
+        BOOKABLE_DURATION,
+      );
+      if (result.ok && result.data.people.length > 0) {
+        setAvailablePeople(result.data.people);
+        return;
+      }
+    } catch {
+      // Don't block booking on this secondary check failing.
+    } finally {
+      setCheckingAvailability(false);
+    }
+    await doCreate();
   };
 
   const hasConflict =
@@ -276,7 +343,32 @@ export default function BookSessionButton({
         {label}
       </button>
 
-      {open && (
+      {open && availablePeople !== null && srDate && srHour !== null && (
+        <AvailablePeopleModal
+          whenLabel={srDate.toLocaleDateString(undefined, {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          })}
+          timeRangeLabel={(() => {
+            const start = new Date(srDate);
+            start.setHours(srHour, srMinute, 0, 0);
+            const end = new Date(start.getTime() + BOOKABLE_DURATION * 60_000);
+            const fmt = (d: Date) =>
+              d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+            return `${fmt(start)}–${fmt(end)}`;
+          })()}
+          durationMin={BOOKABLE_DURATION}
+          people={availablePeople}
+          quiet={quietOwner}
+          onChangeQuiet={setQuietOwner}
+          onBook={handleBookExisting}
+          onCreateInstead={handleCreateInstead}
+          onClose={() => setAvailablePeople(null)}
+        />
+      )}
+
+      {open && availablePeople === null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col rounded-lg bg-rf-card shadow-xl border border-rf-line">
             <div className="flex items-start justify-between p-4 border-b border-rf-line">
@@ -579,6 +671,7 @@ export default function BookSessionButton({
                 onClick={handleCreate}
                 disabled={
                   busy ||
+                  checkingAvailability ||
                   !srDate ||
                   srHour === null ||
                   !!hasConflict ||
@@ -593,9 +686,11 @@ export default function BookSessionButton({
               >
                 {busy
                   ? "Creating…"
-                  : hasConflict
-                    ? "Slot unavailable"
-                    : "Create session"}
+                  : checkingAvailability
+                    ? "Checking…"
+                    : hasConflict
+                      ? "Slot unavailable"
+                      : "Create session"}
               </button>
             </div>
           </div>

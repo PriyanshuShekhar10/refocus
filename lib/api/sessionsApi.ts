@@ -34,6 +34,14 @@ export type ListSessionsPayload = {
 
 export type CreateSessionPayload = { id: string };
 
+export type OpenSlotPerson = {
+  sessionId: string;
+  name: string;
+  username?: string | null;
+  avatarUrl?: string | null;
+  attendance?: { percent: number; booked: number; attended: number } | null;
+};
+
 export type PatchSessionPayload = Partial<Pick<FetchedSession, "name" | "color">>;
 
 // ============================================
@@ -137,6 +145,25 @@ export async function listMineUpcoming(): Promise<ApiResult<ListSessionsPayload>
       occupied: payload.occupied ?? [],
     },
   };
+}
+
+/**
+ * GET /api/sessions/open-slots?start=ISO&durationMin=N — other people's open
+ * sessions at this exact start+duration, for the "book with them instead" prompt.
+ */
+export async function listOpenSlots(
+  start: string,
+  durationMin: DurationMin,
+): Promise<ApiResult<{ people: OpenSlotPerson[] }>> {
+  const url = `${BASE}/open-slots?start=${encodeURIComponent(start)}&durationMin=${durationMin}`;
+  const res = await fetch(url);
+  const data = await parseJson(res);
+
+  if (!res.ok) {
+    return errorResult(data, "Failed to check availability");
+  }
+  const payload = (data || {}) as { people?: OpenSlotPerson[] };
+  return { ok: true, data: { people: payload.people ?? [] } };
 }
 
 /**
