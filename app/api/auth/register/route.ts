@@ -21,6 +21,11 @@ import { logBannedIpSignupAttempt } from "@/lib/bannedIpWatch";
 import { recordSignupIp } from "@/lib/userIps";
 import { recordDeviceSeen } from "@/lib/userDevices";
 import { getDeviceId } from "@/lib/deviceId";
+import {
+  attributionToStore,
+  metaRequestContext,
+  sendMetaEvent,
+} from "@/lib/meta/capi";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -103,6 +108,8 @@ export async function POST(req: NextRequest) {
     null;
 
   const username = await generateUsername(usersCol, normalizedEmail);
+  const metaCtx = metaRequestContext(req);
+  const metaAttribution = attributionToStore(metaCtx);
 
   const doc = {
     email: normalizedEmail,
@@ -115,6 +122,8 @@ export async function POST(req: NextRequest) {
     emailVerified: null,
     createdAt: new Date(),
     updatedAt: new Date(),
+    ...(metaAttribution ? { metaAttribution } : {}),
+    metaEvents: { CompleteRegistration: new Date() },
   };
 
   try {
@@ -162,6 +171,14 @@ export async function POST(req: NextRequest) {
         method: "email",
       }).catch((err) => {
         console.error("[register] Ops signup email failed:", err);
+      });
+      return sendMetaEvent({
+        eventName: "CompleteRegistration",
+        eventId: `reg:${userId}`,
+        userId,
+        email: doc.email,
+        ctx: metaCtx,
+        customData: { registration_method: "email" },
       });
     });
 

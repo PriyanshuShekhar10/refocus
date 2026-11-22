@@ -17,6 +17,12 @@ import { logBannedIpSignupAttempt } from "@/lib/bannedIpWatch";
 import { recordSignupIp } from "@/lib/userIps";
 import { recordDeviceSeen } from "@/lib/userDevices";
 import { notifyOpsSignup } from "@/lib/email/opsNotify";
+import { after } from "next/server";
+import {
+  attributionToStore,
+  sendMetaEvent,
+  type MetaRequestContext,
+} from "@/lib/meta/capi";
 
 export type AuthProviderKey = "google" | "apple";
 
@@ -87,6 +93,7 @@ export async function upsertFirebaseUser(
   clientIp?: string | null,
   deviceId?: string | null,
   browserFingerprint?: string | null,
+  metaCtx?: MetaRequestContext,
 ): Promise<UpsertFirebaseUserResult> {
   const email = decoded.email ? displayEmail(decoded.email) : "";
   if (!email) {
@@ -179,6 +186,7 @@ export async function upsertFirebaseUser(
 
   const username = await generateUsername(usersCol, email);
   const now = new Date();
+  const metaAttribution = metaCtx ? attributionToStore(metaCtx) : null;
   const authProviders: Partial<Record<AuthProviderKey, string>> = {};
   if (provider) {
     authProviders[provider] = uid;
@@ -197,6 +205,8 @@ export async function upsertFirebaseUser(
     emailVerified,
     createdAt: now,
     updatedAt: now,
+    ...(metaAttribution ? { metaAttribution } : {}),
+    metaEvents: { CompleteRegistration: now },
   };
 
   const res = await usersCol.insertOne(doc as never);
@@ -222,6 +232,24 @@ export async function upsertFirebaseUser(
     firstName: firstname,
     method: provider === "apple" ? "apple" : "google",
   });
+
+  const sendRegistration = () =>
+    sendMetaEvent({
+      eventName: "CompleteRegistration",
+      eventId: `reg:${userId}`,
+      userId,
+      email,
+      ctx: metaCtx,
+      customData: {
+        registration_method: provider === "apple" ? "apple" : "google",
+      },
+    });
+  try {
+    after(sendRegistration);
+  } catch {
+    // Outside a request scope (scripts/tests) — fire and forget.
+    void sendRegistration();
+  }
 
   try {
     const { createWelcomeAnnouncement } = await import(

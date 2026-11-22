@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { DEVICE_ID_COOKIE, deviceIdCookieOptions } from "@/lib/deviceId";
+import {
+  FBC_COOKIE,
+  FBP_COOKIE,
+  metaCookieOptions,
+  newFbp,
+  nextFbc,
+} from "@/lib/meta/fbc";
 
 /**
  * Combined CSRF + auth middleware.
@@ -77,6 +84,16 @@ function ensureDeviceIdCookie(req: NextRequest, res: NextResponse): NextResponse
   if (!req.cookies.get(DEVICE_ID_COOKIE)) {
     res.cookies.set(DEVICE_ID_COOKIE, crypto.randomUUID(), deviceIdCookieOptions());
   }
+  // Meta click attribution for ads that deep-link to the dashboard. The
+  // marketing site (Cloudflare) does the same on `.refocus.co.in`.
+  const fbc = nextFbc(
+    req.nextUrl.searchParams.get("fbclid"),
+    req.cookies.get(FBC_COOKIE)?.value,
+  );
+  if (fbc) res.cookies.set(FBC_COOKIE, fbc, metaCookieOptions());
+  if (!req.cookies.get(FBP_COOKIE)) {
+    res.cookies.set(FBP_COOKIE, newFbp(), metaCookieOptions());
+  }
   return res;
 }
 
@@ -119,6 +136,9 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
+    // Entry pages (no auth) — only here so Meta fbclid gets captured.
+    "/",
+    "/auth/:path*",
     // Page paths
     "/dashboard/:path*",
     "/backlog/:path*",

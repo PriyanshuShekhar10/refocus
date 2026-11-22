@@ -1,4 +1,5 @@
 import type { NextAuthOptions } from "next-auth";
+import { metaRequestContext } from "@/lib/meta/capi";
 import Credentials from "next-auth/providers/credentials";
 import { MongoDBAdapter } from "@auth/mongodb-adapter";
 import clientPromise, { getDb } from "@/lib/mongodb";
@@ -93,6 +94,7 @@ export const authOptions: NextAuthOptions = {
               ip,
               deviceId,
               fingerprint,
+              metaRequestContext(req),
             );
             if (user.id) {
               const { recordLoginIp } = await import("@/lib/userIps");

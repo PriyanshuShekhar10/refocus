@@ -1,10 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/ratelimit";
 import { requireVerifiedEmail } from "@/lib/requireVerifiedEmail";
+import { metaRequestContext, sendMetaEvent } from "@/lib/meta/capi";
+import {
+  evaluateSessionMilestones,
+  type MilestoneUser,
+} from "@/lib/meta/milestones";
 
 // How close to end_time a leave needs to be for the session to count as
 // "completed". Mirrors the client-side COMPLETION_GRACE_MS in ClientCall.tsx.
@@ -12,6 +17,7 @@ const COMPLETION_GRACE_MS = 60_000;
 
 type SessionDoc = {
   _id: ObjectId;
+  start_time?: Date | string;
   end_time: Date | string;
   session_participants?: Array<{
     user_id: string;
@@ -28,7 +34,7 @@ type SessionDoc = {
 // completion independently of the client claim so a tampered client can't
 // fake a clean completion.
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await getServerSession(authOptions);
@@ -70,21 +76,71 @@ export async function POST(
   // but don't count as completed.
   const completed = endTime.getTime() - now.getTime() < COMPLETION_GRACE_MS;
 
-  const setOps: Record<string, unknown> = {
-    "session_participants.$.call_left_at": now,
-  };
-  // Don't downgrade a previously-recorded completion. Once true, stays true.
-  if (completed) {
-    setOps["session_participants.$.call_completed"] = true;
-  }
-
+  // Always record the leave time.
   await col.updateOne(
     {
       _id: new ObjectId(sessionId),
       "session_participants.user_id": userId,
     },
-    { $set: setOps },
+    { $set: { "session_participants.$.call_left_at": now } },
   );
+
+  // Flip completion with a compare-and-set so only the first completing call
+  // wins (drives the once-per-session Meta event). Once true, stays true.
+  let newlyCompleted = false;
+  if (completed) {
+    const res = await col.updateOne(
+      {
+        _id: new ObjectId(sessionId),
+        session_participants: {
+          $elemMatch: { user_id: userId, call_completed: { $ne: true } },
+        },
+      },
+      { $set: { "session_participants.$.call_completed": true } },
+    );
+    newlyCompleted = res.modifiedCount === 1;
+  }
+
+  if (newlyCompleted) {
+    const metaCtx = metaRequestContext(req);
+    const startTime = s.start_time ? new Date(s.start_time) : null;
+    const durationMin =
+      startTime && !Number.isNaN(startTime.getTime())
+        ? Math.round((endTime.getTime() - startTime.getTime()) / 60_000)
+        : undefined;
+    after(async () => {
+      try {
+        if (!ObjectId.isValid(userId)) return;
+        const user = await db.collection<MilestoneUser>("users").findOne(
+          { _id: new ObjectId(userId) },
+          {
+            projection: {
+              email: 1,
+              createdAt: 1,
+              metaAttribution: 1,
+              metaEvents: 1,
+            },
+          },
+        );
+        if (!user) return;
+        await sendMetaEvent({
+          eventName: "CompleteSession",
+          eventId: `sess:${sessionId}:${userId}`,
+          userId,
+          email: user.email,
+          ctx: metaCtx,
+          stored: user.metaAttribution,
+          customData: {
+            session_id: sessionId,
+            ...(durationMin !== undefined ? { duration_min: durationMin } : {}),
+          },
+        });
+        await evaluateSessionMilestones(db, user, metaCtx);
+      } catch (err) {
+        console.error("[attendance] Meta events failed:", err);
+      }
+    });
+  }
 
   return NextResponse.json({ ok: true, completed });
 }
