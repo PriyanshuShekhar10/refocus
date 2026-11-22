@@ -105,6 +105,50 @@ function guardIndexing(response: Response, hostname: string): Response {
   return guarded;
 }
 
+// Meta click attribution. Ads land here with `?fbclid=…`; we persist it as the
+// first-party `_fbc` cookie (and a `_fbp` browser id) on `.refocus.co.in` so
+// the dashboard backend can attach it to Conversions API events. Format per
+// Meta docs: fb.<subdomainIndex>.<creationTimeMs>.<value>. Mirrors
+// lib/meta/fbc.ts on the dashboard.
+const META_COOKIE_MAX_AGE = 60 * 60 * 24 * 90; // 90 days
+
+function metaCookieHeaders(request: Request, url: URL): string[] {
+  if (request.method !== "GET") return [];
+  const cookies = parseCookies(request.headers.get("cookie"));
+  const attrs = [
+    "Path=/",
+    `Max-Age=${META_COOKIE_MAX_AGE}`,
+    "SameSite=Lax",
+    "Secure",
+    // Share with dashboard.refocus.co.in in prod; host-only on previews.
+    ...(url.hostname === CANONICAL_HOST || url.hostname.endsWith(`.${CANONICAL_HOST}`)
+      ? [`Domain=.${CANONICAL_HOST}`]
+      : []),
+  ].join("; ");
+  const out: string[] = [];
+  const now = Date.now();
+
+  const fbclid = url.searchParams.get("fbclid")?.trim();
+  if (fbclid && !(cookies._fbc ?? "").endsWith(`.${fbclid}`)) {
+    out.push(`_fbc=fb.1.${now}.${encodeURIComponent(fbclid)}; ${attrs}`);
+  }
+  // Only mint a browser id on page navigations, not every asset request.
+  const isPage = !/\.[a-z0-9]+$/i.test(url.pathname);
+  if (!cookies._fbp && (isPage || fbclid)) {
+    const rand = Math.floor(1_000_000_000 + Math.random() * 9_000_000_000);
+    out.push(`_fbp=fb.1.${now}.${rand}; ${attrs}`);
+  }
+  return out;
+}
+
+function withCookies(response: Response, setCookies: string[]): Response {
+  if (!setCookies.length) return response;
+  // Redirect/static responses can have immutable headers; copy first.
+  const out = new Response(response.body, response);
+  for (const c of setCookies) out.headers.append("Set-Cookie", c);
+  return out;
+}
+
 export const onRequest = async (context: PagesContext): Promise<Response> => {
   const { request, env, next } = context;
   const url = new URL(request.url);
@@ -136,5 +180,11 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
     return next();
   };
 
-  return guardIndexing(await respond(), url.hostname);
+  let metaCookies: string[] = [];
+  try {
+    metaCookies = metaCookieHeaders(request, url);
+  } catch {
+    // Attribution is best-effort; never break page serving.
+  }
+  return guardIndexing(withCookies(await respond(), metaCookies), url.hostname);
 };
