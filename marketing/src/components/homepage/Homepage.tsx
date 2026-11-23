@@ -6,12 +6,10 @@ import { WhyItWorks } from "./WhyItWorks";
 import { Faq } from "./Faq";
 import { FinalCTA } from "./FinalCTA";
 import { Footer } from "./Footer";
-import LandingNavbar from "../LandingNavbar";
 
 export function Homepage() {
   return (
-    <div className={styles.root}>
-      <LandingNavbar />
+    <div id="top" className={styles.root}>
       <main>
         <Hero />
         <Sessions />

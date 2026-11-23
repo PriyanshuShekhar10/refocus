@@ -1,10 +1,15 @@
 import styles from "./Homepage.module.css";
+import { Mascot } from "./Mascot";
 import { url } from "../../lib/config";
 
 export function Footer() {
   return (
     <footer className={styles.footer}>
       <div className={styles.wrap}>
+        <a href="#top" aria-label="Refocus home" className={styles.footBrand}>
+          <Mascot className={styles.footMascot} ring />
+          <span>refocus</span>
+        </a>
         <div className={styles.footGrid}>
           <div className={styles.footCol}>
             <span className={styles.footColHead}>product</span>

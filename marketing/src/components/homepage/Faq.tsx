@@ -1,38 +1,33 @@
 import { useId, useState } from "react";
 import styles from "./Homepage.module.css";
-import { Reveal } from "./Reveal";
+import { Mascot } from "./Mascot";
 import { FAQ_ITEMS } from "../../lib/faq";
 
 export function Faq() {
-  const [openIndexes, setOpenIndexes] = useState<number[]>([]);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   const baseId = useId();
-
-  const toggle = (index: number) => {
-    setOpenIndexes((prev) => (prev.includes(index) ? [] : [index]));
-  };
 
   return (
     <section className={styles.block} id="faq">
-      <div className={styles.wrap}>
-        <Reveal className={styles.sectionHead}>
-          <span className={styles.eyebrow}>faq</span>
-          <h2 className={styles.sectionTitle}>
+      <div className={styles.faqWrap}>
+        <div className={styles.faqHead}>
+          <Mascot className={styles.faqMascot} mood={3} cycle={false} />
+          <span className={styles.faqEyebrow}>faq</span>
+          <h2 className={`${styles.sectionTitle} ${styles.titleAfterEyebrow}`}>
             answers before your first session.
           </h2>
-        </Reveal>
+        </div>
 
         <ul className={styles.faqList} role="list">
           {FAQ_ITEMS.map((item, index) => {
-            const isOpen = openIndexes.includes(index);
+            const isOpen = openIndex === index;
             const buttonId = `${baseId}-button-${index}`;
             const panelId = `${baseId}-panel-${index}`;
 
             return (
-              <Reveal
+              <li
                 key={item.question}
-                delayMs={index * 40}
-                as="li"
-                className={styles.faqItem}
+                className={`${styles.faqItem} ${isOpen ? styles.faqItemOpen : ""}`}
               >
                 <button
                   id={buttonId}
@@ -40,10 +35,10 @@ export function Faq() {
                   className={styles.faqButton}
                   aria-expanded={isOpen}
                   aria-controls={panelId}
-                  onClick={() => toggle(index)}
+                  onClick={() => setOpenIndex(isOpen ? null : index)}
                 >
                   <span>{item.question.toLowerCase()}</span>
-                  <span aria-hidden className={styles.faqIcon}>
+                  <span aria-hidden="true" className={styles.faqIcon}>
                     {isOpen ? "−" : "+"}
                   </span>
                 </button>
@@ -51,11 +46,11 @@ export function Faq() {
                   id={panelId}
                   role="region"
                   aria-labelledby={buttonId}
-                  className={`${styles.faqPanel} ${isOpen ? styles.faqPanelOpen : ""}`}
+                  className={styles.faqPanel}
                 >
                   <p className={styles.faqAnswer}>{item.answer}</p>
                 </div>
-              </Reveal>
+              </li>
             );
           })}
         </ul>

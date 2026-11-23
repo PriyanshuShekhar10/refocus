@@ -1,9 +1,9 @@
 ---
+import "@fontsource-variable/nunito";
 import Base from "../layouts/Base.astro";
 import { getImage } from "astro:assets";
 import dashboardImg from "../assets/dashboard-real.png";
 import homeStyles from "../components/homepage/Homepage.module.css";
-import LandingNavbar from "../components/LandingNavbar";
 import { Hero } from "../components/homepage/Hero";
 import { Sessions } from "../components/homepage/Sessions";
 import { Modes } from "../components/homepage/Modes";
@@ -56,7 +56,7 @@ const faqJsonLd = faqPageJsonLd();
 
 // Optimize the hero LCP image: AVIF/WebP + responsive srcset.
 const heroWidths = [768, 1200, 1600, 2400];
-const heroSizes = "(max-width: 980px) 92vw, 860px";
+const heroSizes = "(max-width: 1040px) calc(100vw - 40px), 1000px";
 const heroAvif = await getImage({
   src: dashboardImg,
   widths: heroWidths,
@@ -99,8 +99,7 @@ const heroImage = {
     imagesrcset={heroAvif.srcSet.attribute}
     imagesizes={heroSizes}
   />
-  <div class={homeStyles.root}>
-    <LandingNavbar client:idle />
+  <div id="top" class={homeStyles.root}>
     <main>
       <Hero client:load image={heroImage} />
       <Sessions client:visible />
@@ -109,6 +108,6 @@ const heroImage = {
       <Faq client:visible />
       <FinalCTA client:visible />
     </main>
-    <Footer />
+    <Footer client:visible />
   </div>
 </Base>
