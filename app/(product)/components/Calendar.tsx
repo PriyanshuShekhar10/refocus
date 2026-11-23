@@ -1041,6 +1041,24 @@ export default function Calendar({
             onClose={() => dispatch({ type: "CLOSE_MODAL" })}
             currentUserId={currentUserId}
             onUpdate={(patch) => handleUpdateSessionMeta(event.id, patch)}
+            onViewProfile={
+              onPreviewProfile
+                ? (partner) => {
+                    if (!partner.username) return;
+                    dispatch({ type: "CLOSE_MODAL" });
+                    onPreviewProfile({
+                      username: partner.username,
+                      name:
+                        [partner.firstname, partner.lastname].filter(Boolean).join(" ") ||
+                        partner.username,
+                      about: partner.about,
+                      avatarUrl: partner.avatar_url,
+                      emailVerified: partner.emailVerified,
+                      attendance: partner.attendance,
+                    });
+                  }
+                : undefined
+            }
             onLeave={
               isBooked && !isOwner && !hasSessionStarted(event.start)
                 ? () => dispatch({ type: "OPEN_LEAVE_CONFIRM", event })

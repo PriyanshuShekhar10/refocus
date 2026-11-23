@@ -16,10 +16,37 @@ import {
 import * as sessionsApi from "@/lib/api/sessionsApi";
 import type { OpenSlotPerson } from "@/lib/api/sessionsApi";
 import { AvailablePeopleModal } from "./Calendar/Modals/AvailablePeopleModal";
+import { X } from "lucide-react";
 
 const BOOKABLE_DURATION: DurationMin = DEFAULT_DURATION;
 const DURATION_UNAVAILABLE_HINT =
   "50-minute sessions only for now. We're keeping everyone on the same schedule to make matching easier. More durations are coming.";
+
+/** Chunky press-down: the thick bottom edge collapses on click. */
+const PRESS =
+  "transition-[transform,background-color] duration-75 active:translate-y-0.5 active:border-b-2";
+
+const SESSION_TYPES = [
+  { value: "focus", selectedClass: "border-rf-sess-booked-border bg-rf-sess-booked-bg text-rf-sess-booked-ink" },
+  { value: "deep-work", selectedClass: "border-rf-pink bg-rf-pink-soft text-rf-pink-ink" },
+  { value: "learning", selectedClass: "border-rf-sess-open-border bg-rf-sess-open-bg text-rf-sess-open-ink" },
+] as const;
+
+function formatHourMinute(hour: number, minute: number) {
+  const h12 = hour % 12 || 12;
+  return `${h12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+function StepLabel({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-rf-primary text-xs font-extrabold text-white">
+        {n}
+      </span>
+      <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-rf-ink-soft">{children}</span>
+    </div>
+  );
+}
 
 export type CreatedSession = {
   id: string;
@@ -174,13 +201,12 @@ export default function BookSessionButton({
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const options: { label: string; date: Date }[] = [];
+    const options: { top: string; date: Date }[] = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(today);
       d.setDate(d.getDate() + i);
-      const label =
-        i === 0 ? "Today" : i === 1 ? "Tomorrow" : `${dayNames[d.getDay()]} ${d.getDate()}`;
-      options.push({ label, date: d });
+      const top = i === 0 ? "Today" : i === 1 ? "Tmrw" : dayNames[d.getDay()];
+      options.push({ top, date: d });
     }
     return options;
   }, []);
@@ -329,6 +355,8 @@ export default function BookSessionButton({
     srDate &&
     srHour !== null &&
     getSlotConflict(srDate, srHour, srMinute, BOOKABLE_DURATION);
+  const slotIsPast =
+    !!srDate && srHour !== null && isTimeSlotPast(srDate, srHour, srMinute);
 
   return (
     <>
@@ -369,108 +397,119 @@ export default function BookSessionButton({
       )}
 
       {open && availablePeople === null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col rounded-lg bg-rf-card shadow-xl border border-rf-line">
-            <div className="flex items-start justify-between p-4 border-b border-rf-line">
-              <h2 className="text-lg font-semibold text-rf-ink">
-                Book a session
-              </h2>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200"
+          onClick={() => !busy && setOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="book-session-title"
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[92vh] w-full max-w-[540px] flex-col overflow-hidden rounded-3xl border-2 border-b-[5px] border-rf-chunk bg-rf-card shadow-[0_30px_80px_-20px_rgba(0,0,0,.4)]"
+          >
+            <div className="flex items-start justify-between gap-3 border-b-2 border-rf-next-soft bg-rf-next-bg px-5 pb-4 pt-5">
+              <div>
+                <h2 id="book-session-title" className="text-[22px] font-extrabold tracking-[-0.02em] text-rf-ink">
+                  Book a session
+                </h2>
+                <p className="mt-0.5 text-[13px] text-rf-ink-soft">
+                  Pick a slot and we&apos;ll match you with a focus partner.
+                </p>
+              </div>
               <button
-                className="text-sm text-rf-ink-mute hover:text-rf-ink"
+                type="button"
+                aria-label="Close"
                 onClick={() => setOpen(false)}
                 disabled={busy}
+                className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-xl border-2 border-b-4 border-rf-chunk bg-rf-card text-rf-ink-soft hover:bg-rf-chunk-hover ${PRESS}`}
               >
-                Close
+                <X className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {/* Quick date selection (same as friends chat) */}
-              <div>
-                <label className="text-[10px] font-medium text-rf-ink-mute uppercase tracking-wide mb-1.5 block">
-                  Pick a day
-                </label>
-                <div className="flex gap-1 overflow-x-auto pb-1">
-                  {dateOptions.map((opt, i) => (
-                    <button
-                      key={i}
-                      onClick={() => {
-                        setSrDate(opt.date);
-                        if (
-                          srHour !== null &&
-                          isTimeSlotPast(opt.date, srHour, lastMinuteOption)
-                        ) {
-                          setSrHour(null);
-                        }
-                      }}
-                      className={`shrink-0 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                        srDate?.toDateString() === opt.date.toDateString()
-                          ? "bg-rf-primary text-rf-on-primary"
-                          : "bg-rf-card text-rf-ink-soft hover:bg-rf-line-soft border border-rf-line"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+            <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-[18px]">
+              {/* 1 · Day */}
+              <div className="flex flex-col gap-2.5">
+                <StepLabel n={1}>Pick a day</StepLabel>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {dateOptions.map((opt, i) => {
+                    const selected = srDate?.toDateString() === opt.date.toDateString();
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setError(null);
+                          setSrDate(opt.date);
+                          if (
+                            srHour !== null &&
+                            isTimeSlotPast(opt.date, srHour, lastMinuteOption)
+                          ) {
+                            setSrHour(null);
+                          }
+                        }}
+                        className={`flex flex-col items-center gap-0.5 rounded-[14px] border-2 border-b-4 px-0.5 pb-1.5 pt-2 ${PRESS} ${
+                          selected
+                            ? "border-rf-primary-shadow bg-rf-primary text-white"
+                            : "border-rf-chunk bg-rf-card text-rf-ink hover:bg-rf-chunk-hover"
+                        }`}
+                      >
+                        <span className="whitespace-nowrap text-[10.5px] font-bold uppercase tracking-[0.04em] opacity-85">
+                          {opt.top}
+                        </span>
+                        <span className="text-lg font-extrabold leading-[1.1] tabular-nums">
+                          {opt.date.getDate()}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Time selection with conflict highlighting */}
+              {/* 2 · Time */}
               {srDate && (
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[10px] font-medium text-rf-ink-mute uppercase tracking-wide">
-                      Pick a time
-                    </label>
-                    {loadingBusy && (
-                      <span className="text-[10px] text-rf-ink-mute">
-                        Checking availability…
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex gap-1 mb-2 text-[10px]">
-                    <span className="flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-red-400" />
-                      <span className="text-rf-ink-mute">
-                        You&apos;re busy
-                      </span>
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <StepLabel n={2}>Pick a time</StepLabel>
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-rf-ink-mute">
+                      {loadingBusy ? (
+                        "Checking availability…"
+                      ) : (
+                        <>
+                          <span className="h-2.5 w-2.5 rounded border-[1.5px] border-dashed border-rf-sess-miss-border bg-rf-sess-miss-bg" />
+                          You&apos;re busy
+                        </>
+                      )}
                     </span>
                   </div>
-                  <div className="grid grid-cols-6 gap-1">
+                  <div className="grid grid-cols-6 gap-1.5">
                     {timeSlots.map((slot) => {
-                      const isPastSlot = isTimeSlotPast(
-                        srDate,
-                        slot.hour,
-                        lastMinuteOption
-                      );
-                      const conflict = getSlotConflict(
-                        srDate,
-                        slot.hour,
-                        0,
-                        duration
-                      );
+                      const isPastSlot = isTimeSlotPast(srDate, slot.hour, lastMinuteOption);
+                      const conflict = !isPastSlot && getSlotConflict(srDate, slot.hour, 0, duration);
                       const isDisabled = isPastSlot || conflict;
+                      const selected = srHour === slot.hour;
                       return (
                         <button
                           key={slot.hour}
                           type="button"
-                          onClick={() =>
-                            !isDisabled && setSrHour(slot.hour)
-                          }
+                          onClick={() => {
+                            if (isDisabled) return;
+                            setError(null);
+                            setSrHour(slot.hour);
+                          }}
                           disabled={isDisabled}
-                          title={
-                            conflict
-                              ? "You have a session during this time"
-                              : undefined
-                          }
-                          className={`rounded px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
+                          aria-pressed={selected}
+                          title={conflict ? "You have a session during this time" : undefined}
+                          className={`h-[34px] whitespace-nowrap rounded-[10px] border-2 text-xs font-bold ${
                             isPastSlot
-                              ? "bg-rf-line-soft text-rf-ink-mute cursor-not-allowed"
+                              ? "cursor-not-allowed border-transparent bg-rf-line-soft text-rf-ink-mute line-through opacity-55"
                               : conflict
-                                ? "bg-red-100 dark:bg-red-900/30 text-red-400 dark:text-red-400 cursor-not-allowed border border-red-200 dark:border-red-800"
-                                : srHour === slot.hour
-                                  ? "bg-rf-primary text-rf-on-primary"
-                                  : "bg-rf-card text-rf-ink-soft hover:bg-rf-line-soft border border-rf-line"
+                                ? "cursor-not-allowed border-dashed border-rf-sess-miss-border bg-rf-sess-miss-bg text-rf-sess-miss-ink"
+                                : selected
+                                  ? `border-b-4 border-rf-primary-shadow bg-rf-primary text-white ${PRESS}`
+                                  : `border-b-4 border-rf-chunk bg-rf-card text-rf-ink-soft hover:bg-rf-chunk-hover ${PRESS}`
                           }`}
                         >
                           {slot.label}
@@ -479,43 +518,30 @@ export default function BookSessionButton({
                     })}
                   </div>
                   {srHour !== null && (
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="text-xs text-rf-ink-mute">
-                        Minutes:
-                      </span>
-                      <div className="flex gap-1">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-xs font-bold text-rf-ink-mute">Start at</span>
+                      <div className="grid grid-cols-2 gap-0.5 rounded-xl bg-rf-line-soft p-[3px]">
                         {BOOKING_MINUTE_OPTIONS.map((m) => {
-                          const minuteConflict = getSlotConflict(
-                            srDate,
-                            srHour,
-                            m,
-                            duration
-                          );
-                          const minutePast = isTimeSlotPast(
-                            srDate,
-                            srHour,
-                            m
-                          );
-                          const minuteDisabled = minuteConflict || minutePast;
+                          const minuteDisabled =
+                            getSlotConflict(srDate, srHour, m, duration) ||
+                            isTimeSlotPast(srDate, srHour, m);
+                          const selected = srMinute === m;
                           return (
                             <button
                               key={m}
                               type="button"
-                              onClick={() =>
-                                !minuteDisabled && setSrMinute(m)
-                              }
+                              onClick={() => !minuteDisabled && setSrMinute(m)}
                               disabled={minuteDisabled}
-                              className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
-                                minutePast
-                                  ? "bg-rf-line-soft text-rf-ink-mute cursor-not-allowed"
-                                  : minuteConflict
-                                  ? "bg-red-100 dark:bg-red-900/30 text-red-400 cursor-not-allowed"
-                                  : srMinute === m
-                                    ? "bg-rf-primary text-rf-on-primary"
-                                    : "bg-rf-card text-rf-ink-soft hover:bg-rf-line-soft border border-rf-line"
+                              aria-pressed={selected}
+                              className={`h-[30px] min-w-[72px] rounded-[9px] px-2.5 text-[13px] font-extrabold tabular-nums transition-colors ${
+                                minuteDisabled
+                                  ? "cursor-not-allowed text-rf-ink-mute opacity-50"
+                                  : selected
+                                    ? "bg-rf-card text-rf-ink shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+                                    : "text-rf-ink-mute hover:text-rf-ink"
                               }`}
                             >
-                              :{m.toString().padStart(2, "0")}
+                              {formatHourMinute(srHour, m)}
                             </button>
                           );
                         })}
@@ -525,173 +551,184 @@ export default function BookSessionButton({
                 </div>
               )}
 
-              {/* Duration */}
+              {/* 3 · Details */}
               {srDate && srHour !== null && (
-                <div>
-                  <label className="text-[10px] font-medium text-rf-ink-mute uppercase tracking-wide mb-1.5 block">
-                    Duration
-                  </label>
-                  <div className="flex gap-1">
-                    {([25, 50, 75] as const).map((d) => {
-                      const unavailable = d !== BOOKABLE_DURATION;
-                      const durationConflict =
-                        !unavailable &&
-                        getSlotConflict(srDate, srHour, srMinute, d);
-                      return (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() =>
-                            !unavailable && !durationConflict && setDuration(d)
-                          }
-                          disabled={unavailable || durationConflict}
-                          aria-disabled={unavailable || durationConflict || undefined}
-                          title={
-                            unavailable
-                              ? DURATION_UNAVAILABLE_HINT
-                              : durationConflict
-                                ? `${d} min would overlap with your session`
-                                : undefined
-                          }
-                          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                            unavailable
-                              ? "cursor-not-allowed border border-rf-line bg-rf-line-soft text-rf-ink-mute opacity-45"
-                              : durationConflict
-                                ? "bg-red-100 dark:bg-red-900/30 text-red-400 cursor-not-allowed border border-red-200 dark:border-red-800"
-                                : duration === d
-                                  ? "bg-rf-primary text-rf-on-primary"
-                                  : "bg-rf-card text-rf-ink-soft hover:bg-rf-line-soft border border-rf-line"
-                          }`}
-                        >
-                          {d} min
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-1.5 text-[11px] leading-snug text-rf-ink-mute">
-                    {DURATION_UNAVAILABLE_HINT}
-                  </p>
-                </div>
-              )}
+                <div className="flex flex-col gap-3.5">
+                  <StepLabel n={3}>Make it yours</StepLabel>
 
-              {/* Session type */}
-              {srDate && srHour !== null && (
-                <div>
-                  <label className="text-[10px] font-medium text-rf-ink-mute uppercase tracking-wide mb-1.5 block">
-                    Session type
-                  </label>
-                  <div className="flex gap-2 flex-wrap">
-                    {(["focus", "deep-work", "learning"] as const).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setSessionType(t)}
-                        className={`rounded-md border px-3 py-1.5 text-xs font-medium capitalize ${
-                          sessionType === t
-                            ? "border-rf-rose bg-rf-cream-bg text-rf-plum-ink"
-                            : "border-rf-line bg-rf-card text-rf-ink-soft"
-                        }`}
-                        disabled={busy}
-                      >
-                        {t.replace("-", " ")}
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="w-16 text-xs font-bold text-rf-ink-mute">Length</span>
+                    <div className="grid grid-cols-3 gap-0.5 rounded-xl bg-rf-line-soft p-[3px]">
+                      {([25, 50, 75] as const).map((d) => {
+                        const unavailable = d !== BOOKABLE_DURATION;
+                        const selected = !unavailable && duration === d;
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            disabled={unavailable}
+                            onClick={() => !unavailable && setDuration(d)}
+                            title={unavailable ? DURATION_UNAVAILABLE_HINT : undefined}
+                            aria-pressed={selected}
+                            className={`flex h-[30px] items-center justify-center gap-1 whitespace-nowrap rounded-[9px] px-2.5 text-[13px] font-extrabold ${
+                              unavailable
+                                ? "cursor-not-allowed text-rf-ink-mute"
+                                : selected
+                                  ? "bg-rf-card text-rf-ink shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
+                                  : "text-rf-ink-mute"
+                            }`}
+                          >
+                            {d} min
+                            {unavailable ? (
+                              <span className="rounded-full bg-rf-card px-[5px] text-[9.5px] font-bold text-rf-ink-mute">
+                                soon
+                              </span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              )}
 
-              {/* Quiet mode */}
-              {srDate && srHour !== null && (
-                <label className="flex items-center gap-3 text-sm text-rf-ink-soft">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-gray-700 dark:accent-gray-300"
-                    checked={quietOwner}
-                    onChange={(e) => setQuietOwner(e.target.checked)}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="w-16 text-xs font-bold text-rf-ink-mute">Type</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SESSION_TYPES.map(({ value, selectedClass }) => {
+                        const selected = sessionType === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setSessionType(value)}
+                            disabled={busy}
+                            aria-pressed={selected}
+                            className={`h-[34px] rounded-full border-2 border-b-4 px-3.5 text-[13px] font-extrabold capitalize ${PRESS} ${
+                              selected
+                                ? selectedClass
+                                : "border-rf-chunk bg-rf-card text-rf-ink-soft hover:bg-rf-chunk-hover"
+                            }`}
+                          >
+                            {value.replace("-", " ")}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={quietOwner}
+                    onClick={() => setQuietOwner((q) => !q)}
                     disabled={busy}
-                  />
-                  Quiet session (start muted for you)
-                </label>
-              )}
-
-              {/* Availability summary & messages */}
-              {srDate && srHour !== null && (
-                <div className="space-y-2">
-                  {hasConflict ? (
-                    <div className="rounded-md bg-red-100 dark:bg-red-900/30 px-3 py-2 text-xs text-red-600 dark:text-red-400">
-                      ⚠️ You already have a session during this time
-                    </div>
-                  ) : (
-                    <div className="text-xs text-rf-ink-soft">
-                      <span className="text-rf-plum-ink">
-                        ✓ Available
-                      </span>
-                      {" · "}
-                      {(() => {
-                        const d = new Date(srDate);
-                        d.setHours(srHour, srMinute, 0, 0);
-                        return d.toLocaleString(undefined, {
-                          weekday: "short",
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        });
-                      })()}{" "}
-                      · {BOOKABLE_DURATION} min
-                    </div>
-                  )}
-                  {error && (
-                    <div className="rounded-md bg-red-100 dark:bg-red-900/40 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                      {error}
-                    </div>
-                  )}
-                  {success && (
-                    <div className="rounded-md bg-rf-cream-bg px-3 py-2 text-sm text-rf-plum-ink">
-                      {success}
-                    </div>
-                  )}
+                    className="flex items-center justify-between gap-3 rounded-2xl border-2 border-b-4 border-rf-chunk px-3 py-2.5 text-left hover:bg-rf-chunk-hover"
+                  >
+                    <span className="flex flex-col">
+                      <span className="text-sm font-extrabold text-rf-ink">Quiet session</span>
+                      <span className="text-xs text-rf-ink-mute">Start muted for you</span>
+                    </span>
+                    <span
+                      className={`relative h-6 w-[42px] shrink-0 rounded-full transition-colors ${
+                        quietOwner ? "bg-rf-primary" : "bg-rf-line"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.25)] transition-[left] ${
+                          quietOwner ? "left-[21px]" : "left-[3px]"
+                        }`}
+                      />
+                    </span>
+                  </button>
+                  <p className="text-[11.5px] leading-[1.45] text-rf-ink-mute">{DURATION_UNAVAILABLE_HINT}</p>
                 </div>
               )}
             </div>
 
-            {/* Footer actions */}
-            <div className="p-4 border-t border-rf-line flex justify-end gap-3">
-              <button
-                type="button"
-                className="rounded-md border border-rf-line bg-rf-card text-rf-ink-soft px-4 py-2 text-sm hover:bg-rf-line-soft"
-                onClick={() => setOpen(false)}
-                disabled={busy}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="rounded-md bg-rf-primary px-4 py-2 text-sm font-medium text-rf-on-primary hover:bg-rf-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
-                onClick={handleCreate}
-                disabled={
-                  busy ||
-                  checkingAvailability ||
-                  !srDate ||
-                  srHour === null ||
-                  !!hasConflict ||
-                  (srDate &&
-                    srHour !== null &&
-                    (() => {
-                      const t = new Date(srDate);
-                      t.setHours(srHour, srMinute, 0, 0);
-                      return t <= new Date();
-                    })())
-                }
-              >
-                {busy
-                  ? "Creating…"
-                  : checkingAvailability
-                    ? "Checking…"
-                    : hasConflict
-                      ? "Slot unavailable"
-                      : "Create session"}
-              </button>
+            {/* Footer: summary ticket + actions */}
+            <div className="flex flex-col gap-3 border-t-2 border-rf-divider px-5 pb-[18px] pt-3.5">
+              {srDate && srHour !== null && (() => {
+                const when = (() => {
+                  const d = new Date(srDate);
+                  d.setHours(srHour, srMinute, 0, 0);
+                  return d.toLocaleString(undefined, {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  });
+                })();
+                const ticket = success
+                  ? {
+                      icon: "✓",
+                      title: success,
+                      line: `${when} · ${BOOKABLE_DURATION} min`,
+                      box: "border-solid border-rf-sess-done-border bg-rf-sess-done-bg",
+                      ink: "text-rf-sess-done-ink",
+                      sub: "text-rf-sess-done-sub",
+                    }
+                  : hasConflict
+                    ? {
+                        icon: "!",
+                        title: "You already have a session during this time",
+                        line: when,
+                        box: "border-dashed border-rf-sess-miss-border bg-rf-sess-miss-bg",
+                        ink: "text-rf-sess-miss-ink",
+                        sub: "text-rf-sess-miss-ink",
+                      }
+                    : {
+                        icon: "✓",
+                        title: "Available",
+                        line: `${when} · ${BOOKABLE_DURATION} min · ${sessionType.replace("-", " ")}`,
+                        box: "border-solid border-rf-sess-booked-border bg-rf-sess-booked-bg",
+                        ink: "text-rf-sess-booked-ink",
+                        sub: "text-rf-sess-booked-sub",
+                      };
+                return (
+                  <div className={`flex items-center gap-2.5 rounded-[14px] border-2 px-3 py-2.5 ${ticket.box}`}>
+                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rf-card text-sm font-extrabold ${ticket.ink}`}>
+                      {ticket.icon}
+                    </span>
+                    <span className="flex min-w-0 flex-col leading-[1.3]">
+                      <span className={`text-sm font-extrabold ${ticket.ink}`}>{ticket.title}</span>
+                      <span className={`text-xs font-semibold ${ticket.sub}`}>{ticket.line}</span>
+                    </span>
+                  </div>
+                );
+              })()}
+              {error && (
+                <div className="rounded-xl bg-rf-sess-miss-bg px-3 py-2 text-[13px] font-semibold text-rf-sess-miss-ink">
+                  {error}
+                </div>
+              )}
+              <div className="flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  className="rf-btn h-11 rounded-[14px] px-[18px] text-sm"
+                  onClick={() => setOpen(false)}
+                  disabled={busy}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={`h-11 rounded-[14px] px-[22px] text-sm font-extrabold text-white shadow-[0_4px_0_var(--rf-primary-shadow)] transition-[transform,background-color] duration-75 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 disabled:active:shadow-[0_4px_0_var(--rf-primary-shadow)] ${
+                    success ? "bg-rf-success" : "bg-rf-primary hover:bg-rf-primary-hover"
+                  }`}
+                  onClick={handleCreate}
+                  disabled={busy || checkingAvailability || !!success || !srDate || srHour === null || !!hasConflict || slotIsPast}
+                >
+                  {success
+                    ? "Created!"
+                    : busy
+                      ? "Creating…"
+                      : checkingAvailability
+                        ? "Checking…"
+                        : hasConflict
+                          ? "Slot unavailable"
+                          : "Create session"}
+                </button>
+              </div>
             </div>
           </div>
         </div>

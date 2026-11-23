@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Flame } from "lucide-react";
 import { useSessionStats } from "@/hooks/useSessionStats";
+import { MascotEyes } from "@/components/brand/MascotEyes";
 
 export type { DashboardTab as TabKey } from "@/lib/dashboardTabs";
 import type { DashboardTab as TabKey } from "@/lib/dashboardTabs";
@@ -90,6 +91,9 @@ const SideBar: FC<SideBarProps> = ({
       className="fixed top-0 left-0 z-40 flex h-screen w-[72px] flex-col items-center gap-3.5 bg-rf-side-bg py-4 font-rf"
       aria-label="Main navigation"
     >
+      <MascotEyes />
+      <Divider />
+
       {/* Primary work */}
       <nav className="flex flex-col gap-3.5" aria-label="Workspace">
         <SideBarIcon

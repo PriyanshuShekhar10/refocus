@@ -67,6 +67,7 @@ export async function GET(
 
   return NextResponse.json({
     user: {
+      id: String(user._id),
       username: user.username,
       name: user.name ?? null,
       firstname: user.firstname ?? null,

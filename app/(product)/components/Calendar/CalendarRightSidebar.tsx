@@ -8,13 +8,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import * as sessionsApi from "@/lib/api/sessionsApi";
 import { swrKeys } from "@/lib/swr/keys";
-import { VerifiedName } from "@/components/verified-tag";
 import DeviceTestModal from "../DeviceTestModal";
 import BugReportDialog from "../BugReportDialog";
 import { Bug, ChevronLeft, ChevronRight, Flame } from "lucide-react";
-import SidebarUpdatesBox from "../Updates/SidebarUpdatesBox";
 import { releaseAllLocalMediaStreams } from "@/lib/localMedia";
-import { AttendanceHighlight } from "@/components/attendance-highlight";
 import type { CalendarEvent } from "@/types/calendar";
 import { UpNextPanel } from "./UpNextPanel";
 import { attendanceLevel } from "@/lib/sessionAttendanceStats";
@@ -23,7 +20,8 @@ import { pickJoinableSession } from "@/lib/sessionWindow";
 import { useSidebarCollapse } from "@/hooks/useSidebarCollapse";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { WeekStreak } from "./WeekStreak";
-import { profileHref, urlForTab } from "@/lib/dashboardTabs";
+import { urlForTab } from "@/lib/dashboardTabs";
+import { ProfilePreviewCard } from "./ProfilePreviewCard";
 
 const ATTENDANCE_COLORS = {
   good: { text: "text-rf-ink", bar: "bg-rf-primary" },
@@ -100,20 +98,6 @@ interface CalendarRightSidebarProps {
   onOpenSession?: (event: CalendarEvent) => void;
 }
 
-type DetailedProfile = {
-  username: string;
-  name: string | null;
-  firstname: string | null;
-  lastname: string | null;
-  avatarUrl: string | null;
-  about: string | null;
-  interests: string[];
-  location: string | null;
-  website: string | null;
-  createdAt: string | null;
-  emailVerified?: boolean;
-  attendance?: { percent: number; booked: number; attended: number } | null;
-};
 
 /** Collapse / expand: just an arrow, highlighted on hover. */
 const sidebarToggleClass =
@@ -137,9 +121,6 @@ export function CalendarRightSidebar({
   const { isCollapsed: savedCollapsed, setCollapsed: setIsCollapsed } = useSidebarCollapse();
   const isCollapsed = profilePreview ? false : savedCollapsed;
   const [mounted, setMounted] = useState(false);
-  const [detailedProfile, setDetailedProfile] = useState<DetailedProfile | null>(null);
-  const [isProfileLoading, setIsProfileLoading] = useState(false);
-  const [profileError, setProfileError] = useState<string | null>(null);
   const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
   const [myAttendance, setMyAttendance] = useState<{
     percent: number;
@@ -264,46 +245,6 @@ export function CalendarRightSidebar({
     onCollapseChange?.(isCollapsed);
   }, [isCollapsed, onCollapseChange]);
 
-  useEffect(() => {
-    const username = profilePreview?.username;
-    if (!username) {
-      setDetailedProfile(null);
-      setIsProfileLoading(false);
-      setProfileError(null);
-      return;
-    }
-
-    let cancelled = false;
-    setIsProfileLoading(true);
-    setProfileError(null);
-
-    (async () => {
-      try {
-        const res = await fetch(`/api/profile/${encodeURIComponent(username)}`);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || "Unable to load profile");
-        }
-        if (!cancelled) {
-          setDetailedProfile((data.user as DetailedProfile) ?? null);
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setDetailedProfile(null);
-          setProfileError((e as Error).message);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsProfileLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [profilePreview?.username]);
-
   const user = session?.user as { name?: string; email?: string; image?: string } | undefined;
   const currentAvatarUrl = myAvatarUrl || user?.image || null;
   
@@ -315,45 +256,19 @@ export function CalendarRightSidebar({
     .join("")
     .substring(0, 2)
     .toUpperCase();
-  const previewName =
-    [
-      detailedProfile?.firstname?.trim() || "",
-      detailedProfile?.lastname?.trim() || "",
-    ]
-      .filter(Boolean)
-      .join(" ") ||
-    detailedProfile?.name ||
-    profilePreview?.name ||
-    "User";
+  const previewName = profilePreview?.name || "User";
   const previewInitials = previewName
     .split(" ")
     .map((n) => n[0])
     .join("")
     .substring(0, 2)
     .toUpperCase();
-  const previewAvatarUrl = detailedProfile?.avatarUrl || profilePreview?.avatarUrl || null;
-  const previewAbout =
-    detailedProfile?.about?.trim() ||
-    profilePreview?.about?.trim() ||
-    "No bio added yet.";
-  const joinedDate = detailedProfile?.createdAt
-    ? new Date(detailedProfile.createdAt).toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-      })
-    : null;
-  const websiteHref = detailedProfile?.website
-    ? detailedProfile.website.startsWith("http")
-      ? detailedProfile.website
-      : `https://${detailedProfile.website}`
-    : null;
-  const previewAttendance =
-    detailedProfile?.attendance ?? profilePreview?.attendance ?? null;
+  const previewAvatarUrl = profilePreview?.avatarUrl || null;
 
   return (
     <aside
       className={`shrink-0 flex flex-col h-full overflow-hidden transition-[width] duration-300 ease-in-out ${
-        isCollapsed ? "w-14" : "w-72"
+        isCollapsed ? "w-14" : profilePreview ? "w-[340px]" : "w-72"
       }`}
     >
       <div className="relative flex-1 min-h-0 flex flex-col min-w-0">
@@ -441,115 +356,10 @@ export function CalendarRightSidebar({
 
       {/* Profile preview OR personal utility panel */}
       {profilePreview ? (
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-[14px] border border-rf-line bg-rf-card p-4">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-[11.5px] font-semibold tracking-[0.02em] text-rf-ink-mute">
-              Profile
-            </p>
-            <div className="flex items-center gap-1">
-              <Link
-                href={profileHref(profilePreview.username)}
-                className="rounded p-1 text-rf-ink-mute hover:bg-rf-line-soft hover:text-rf-plum-ink"
-                title="Open full profile"
-                aria-label="Open full profile"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M5 3a2 2 0 00-2 2v3a1 1 0 102 0V5h3a1 1 0 100-2H5zm7 0a1 1 0 100 2h3v3a1 1 0 102 0V5a2 2 0 00-2-2h-3zM3 12a1 1 0 011 1v2h2a1 1 0 110 2H4a2 2 0 01-2-2v-2a1 1 0 011-1zm14 0a1 1 0 011 1v2a2 2 0 01-2 2h-2a1 1 0 110-2h2v-2a1 1 0 011-1z" clipRule="evenodd" />
-                </svg>
-              </Link>
-              {onClearProfilePreview ? (
-                <button
-                  type="button"
-                  onClick={onClearProfilePreview}
-                  className="rounded p-1 text-rf-ink-mute hover:bg-rf-line-soft hover:text-rf-ink"
-                  title="Close preview"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                  </svg>
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mt-2 flex items-center gap-2">
-            <Avatar className="h-11 w-11">
-              {previewAvatarUrl ? (
-                <AvatarImage src={previewAvatarUrl} alt={previewName} />
-              ) : null}
-              <AvatarFallback className="text-sm font-semibold bg-rf-cream-bg text-rf-plum-ink">
-                {previewInitials}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-rf-ink">
-                <VerifiedName
-                  name={previewName}
-                  verified={
-                    detailedProfile?.emailVerified ??
-                    profilePreview.emailVerified
-                  }
-                />
-              </p>
-              <p className="truncate text-xs text-rf-ink-mute">
-                @{profilePreview.username}
-              </p>
-            </div>
-          </div>
-
-          {previewAttendance ? (
-            <div className="mt-3">
-              <AttendanceHighlight
-                attendance={previewAttendance}
-                variant="app"
-              />
-            </div>
-          ) : null}
-
-          <p className="mt-3 line-clamp-4 text-xs leading-relaxed whitespace-pre-wrap text-rf-ink-soft">
-            {previewAbout}
-          </p>
-
-          {isProfileLoading ? (
-            <p className="mt-3 text-xs text-rf-ink-mute">
-              Loading profile details...
-            </p>
-          ) : profileError ? null : (
-            <>
-              {(detailedProfile?.location || joinedDate || websiteHref) && (
-                <div className="mt-3 space-y-1.5 text-[11px] text-rf-ink-soft">
-                  {detailedProfile?.location && (
-                    <p>Location: {detailedProfile.location}</p>
-                  )}
-                  {joinedDate && <p>Joined: {joinedDate}</p>}
-                  {websiteHref && (
-                    <a
-                      href={websiteHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block text-rf-plum-ink underline hover:text-rf-plum-ink"
-                    >
-                      {detailedProfile?.website}
-                    </a>
-                  )}
-                </div>
-              )}
-
-              {detailedProfile?.interests?.length ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {detailedProfile.interests.map((interest) => (
-                    <span
-                      key={interest}
-                      className="rounded-full border border-rf-line px-2 py-0.5 text-[10px] font-medium text-rf-ink-soft"
-                    >
-                      {interest}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </>
-          )}
-        </div>
+        <ProfilePreviewCard
+          profile={profilePreview}
+          onClose={onClearProfilePreview}
+        />
       ) : (
         <div className="shrink-0">
           <div className="flex items-start justify-between gap-2 px-0.5">
@@ -701,8 +511,6 @@ export function CalendarRightSidebar({
           </div>
         </div>
       ) : null}
-
-      <SidebarUpdatesBox />
 
       <div className="min-h-0 flex-1" aria-hidden="true" />
 

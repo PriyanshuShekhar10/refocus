@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTheme } from "next-themes";
+import { Check, Clock, Video, X } from "lucide-react";
 import type { CalendarEvent } from "@/types/calendar";
 import { ModalWrapper } from "./ModalWrapper";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,12 +14,58 @@ import { getLocalSessionColor, setLocalSessionColor } from "@/lib/sessionColors"
 import { formatLocalDate, formatLocalTimeRange } from "@/lib/localTime";
 import { isCallJoinable } from "@/lib/sessionWindow";
 
+type Participant = NonNullable<CalendarEvent["participants"]>[number];
+
+type Status = "completed" | "live" | "matched" | "waiting";
+
+const STATUS_STYLE: Record<
+  Status,
+  { label: string; head: string; ink: string; sub: string; dot: string; pillShadow: string }
+> = {
+  completed: {
+    label: "Completed",
+    head: "bg-rf-sess-done-bg border-rf-sess-done-border",
+    ink: "text-rf-sess-done-ink",
+    sub: "text-rf-sess-done-sub",
+    dot: "bg-rf-success",
+    pillShadow: "shadow-[0_2px_0_var(--rf-sess-done-border)]",
+  },
+  live: {
+    label: "Live now",
+    head: "bg-rf-sess-live-bg border-rf-sess-live-border",
+    ink: "text-rf-sess-live-ink",
+    sub: "text-rf-sess-live-sub",
+    dot: "bg-rf-pink",
+    pillShadow: "shadow-[0_2px_0_var(--rf-sess-live-border)]",
+  },
+  matched: {
+    label: "Matched",
+    head: "bg-rf-sess-booked-bg border-rf-sess-booked-border",
+    ink: "text-rf-sess-booked-ink",
+    sub: "text-rf-sess-booked-sub",
+    dot: "bg-rf-primary",
+    pillShadow: "shadow-[0_2px_0_var(--rf-sess-booked-border)]",
+  },
+  waiting: {
+    label: "Waiting for match",
+    head: "bg-rf-sess-open-bg border-rf-sess-open-border",
+    ink: "text-rf-sess-open-ink",
+    sub: "text-rf-sess-open-sub",
+    dot: "bg-rf-sess-open-border",
+    pillShadow: "shadow-[0_2px_0_var(--rf-sess-open-border)]",
+  },
+};
+
+const chunky =
+  "transition-[transform,background-color] duration-150 active:translate-y-0.5 active:border-b-2";
+
 export function SessionDetailsModal({
   event,
   onClose,
   currentUserId,
   onUpdate,
   onLeave,
+  onViewProfile,
 }: {
   event: CalendarEvent;
   onClose: () => void;
@@ -26,6 +73,8 @@ export function SessionDetailsModal({
   onUpdate: (patch: { name?: string | null }) => void;
   /** When provided and user is participant (not owner), shows Leave session button */
   onLeave?: () => void;
+  /** Opens the partner's profile (e.g. in the right sidebar). */
+  onViewProfile?: (partner: Participant) => void;
 }) {
   const participants = event.participants || [];
   const other = participants.find((p) => p.user_id !== currentUserId);
@@ -52,15 +101,24 @@ export function SessionDetailsModal({
   // Visibility for the "Join" button — mirrors the API window so a click
   // never lands on a 403. Recomputed every 15s while the modal is open.
   const isBooked = (event.participants?.length ?? 0) >= 2;
-  const [canJoin, setCanJoin] = useState(() =>
-    isCallJoinable(event.start, event.end),
-  );
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const tick = () => setCanJoin(isCallJoinable(event.start, event.end));
-    tick();
-    const id = setInterval(tick, 15_000);
+    const id = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(id);
-  }, [event.start, event.end]);
+  }, []);
+  const canJoin = isCallJoinable(event.start, event.end, new Date(now));
+
+  const startMs = new Date(event.start).getTime();
+  const endMs = new Date(event.end).getTime();
+  const status: Status =
+    endMs < now
+      ? "completed"
+      : isBooked && now >= startMs
+        ? "live"
+        : isBooked
+          ? "matched"
+          : "waiting";
+  const st = STATUS_STYLE[status];
 
   useEffect(() => {
     let cancelled = false;
@@ -137,219 +195,207 @@ export function SessionDetailsModal({
 
   return (
     <ModalWrapper onClose={onClose}>
-      <div className="w-full max-w-md rounded-xl bg-rf-card shadow-2xl dark:text-gray-100 overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-rf-line">
-          <h2 className="text-lg font-semibold text-rf-ink">
-            Session details
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-lg text-rf-ink-mute hover:text-rf-ink hover:bg-rf-line-soft transition-colors"
-            aria-label="Close"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+      <div className="w-full max-w-md overflow-hidden rounded-3xl border-2 border-b-[5px] border-rf-chunk bg-rf-card shadow-[0_30px_80px_-20px_rgba(0,0,0,.4)]">
+        {/* Header — colour-coded by status */}
+        <div className={`flex flex-col gap-2.5 border-b-2 px-5 pb-[18px] pt-5 ${st.head}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full bg-rf-card py-[3px] pl-2 pr-2.5 text-[11.5px] font-extrabold uppercase tracking-[0.06em] ${st.ink} ${st.pillShadow}`}
+            >
+              <span className={`h-2 w-2 rounded-full ${st.dot}`} />
+              {st.label}
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className={`grid h-[34px] w-[34px] place-items-center rounded-xl border-2 border-b-4 border-rf-chunk bg-rf-card text-rf-ink-soft hover:bg-rf-chunk-hover ${chunky}`}
+            >
+              <X className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+            </button>
+          </div>
+          <div>
+            <h2 className={`text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] tabular-nums ${st.ink}`}>
+              {timeRange}
+            </h2>
+            <p className={`mt-1 text-sm font-semibold ${st.sub}`}>{dateLabel}</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <span className="rounded-full bg-rf-card px-2.5 py-0.5 text-xs font-bold capitalize text-rf-ink-soft">
+              {event.sessionType.replace("-", " ")}
+            </span>
+            <span className="rounded-full bg-rf-card px-2.5 py-0.5 text-xs font-bold text-rf-ink-soft">
+              {event.durationMin} min
+            </span>
+            {self ? (
+              <span className="rounded-full bg-rf-card px-2.5 py-0.5 text-xs font-bold text-rf-ink-soft">
+                You: quiet {selfQuiet ? "on" : "off"}
+              </span>
+            ) : null}
+          </div>
         </div>
 
-        <div className="px-5 py-4 space-y-5 max-h-[70vh] overflow-y-auto">
-          {/* When & Type — read-only summary */}
-          <section className="space-y-2">
-            <div className="rounded-lg bg-rf-bg px-3 py-2.5">
-              <p className="text-xs font-medium text-rf-ink-mute uppercase tracking-wide">
-                When
-              </p>
-              <p className="text-sm font-medium text-rf-ink mt-0.5">
-                {dateLabel}
-              </p>
-              <p className="text-sm text-rf-ink-soft">
-                {timeRange}
-              </p>
+        <div className="flex max-h-[60vh] flex-col gap-[18px] overflow-y-auto px-5 py-[18px]">
+          {/* Partner */}
+          {other && otherName ? (
+            <div className="flex items-center gap-3 rounded-[18px] border-2 border-b-4 border-rf-chunk p-3">
+              <Avatar className="h-12 w-12 shrink-0 border-2 border-rf-card shadow-[0_0_0_2px_var(--rf-primary)]">
+                {other.avatar_url ? (
+                  <AvatarImage src={other.avatar_url} alt={otherName} className="object-cover" />
+                ) : null}
+                <AvatarFallback className="bg-rf-cream-bg text-base font-extrabold text-rf-plum-ink">
+                  {(otherName.replace(/^@/, "")[0] || "?").toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-rf-ink-mute">
+                  Focusing with
+                </p>
+                <p className="truncate text-base font-extrabold leading-tight text-rf-ink">{otherName}</p>
+                <p className="truncate text-xs text-rf-ink-mute">
+                  {other.username ? `@${other.username} · ` : ""}quiet {partnerQuiet ? "on" : "off"}
+                </p>
+              </div>
+              {onViewProfile && other.username ? (
+                <button
+                  type="button"
+                  onClick={() => onViewProfile(other)}
+                  className={`h-[34px] shrink-0 rounded-xl border-2 border-b-4 border-rf-next-soft bg-rf-next-bg px-3 text-[12.5px] font-extrabold text-rf-primary-shadow ${chunky}`}
+                >
+                  View profile
+                </button>
+              ) : null}
             </div>
-            <div className="flex items-center gap-2 text-sm">
-              <span className="font-medium text-rf-ink capitalize">
-                {event.sessionType}
+          ) : status !== "completed" ? (
+            <div className="flex items-center gap-3 rounded-[18px] border-2 border-dashed border-rf-sess-open-border bg-rf-sess-open-bg p-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-dashed border-rf-sess-open-border bg-rf-card text-lg font-extrabold text-rf-sess-open-sub">
+                ?
               </span>
-              <span className="text-rf-ink-mute">·</span>
-              <span className="text-rf-ink-soft">
-                {event.durationMin} min
-              </span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-extrabold text-rf-sess-open-ink">Waiting for a partner</p>
+                <p className="text-[12.5px] text-rf-sess-open-sub">We&apos;ll match you before it starts.</p>
+              </div>
             </div>
-          </section>
+          ) : null}
+
+          {/* Join */}
+          {isBooked && status !== "completed" ? (
+            canJoin ? (
+              <a
+                href={`/sessions/${event.id}`}
+                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-rf-primary text-sm font-extrabold uppercase tracking-[0.06em] text-white no-underline shadow-[0_4px_0_var(--rf-primary-shadow)] transition-transform duration-75 hover:bg-rf-primary-hover active:translate-y-1 active:shadow-none"
+              >
+                <Video className="h-[18px] w-[18px]" fill="currentColor" strokeWidth={0} aria-hidden />
+                Join session
+              </a>
+            ) : (
+              <div
+                title="Join opens 5 minutes before the session starts"
+                className="flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rf-line bg-rf-line-soft text-[13px] font-bold text-rf-ink-mute"
+              >
+                <Clock className="h-4 w-4" aria-hidden />
+                Join opens 5 min before start
+              </div>
+            )
+          ) : null}
 
           {/* Editable: personal session label */}
-          {self && (
-            <section className="pt-1 border-t border-rf-line-soft">
-              <label className="block text-xs font-medium text-rf-ink-mute uppercase tracking-wide mb-1.5">
+          {self ? (
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="session-name"
+                className="text-[11.5px] font-extrabold uppercase tracking-[0.06em] text-rf-ink-mute"
+              >
                 Session name
               </label>
-              <p className="text-xs text-rf-ink-mute mb-2">
-                Only you see this on your calendar
-              </p>
               <input
+                id="session-name"
                 type="text"
-                className="w-full rounded-lg border border-rf-line bg-rf-card px-3 py-2 text-sm text-rf-ink placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rf-rose focus:border-transparent"
+                className="h-[42px] w-full rounded-xl border-2 border-rf-chunk bg-rf-card px-3 text-sm font-semibold text-rf-ink outline-none placeholder:text-rf-ink-mute placeholder:font-normal focus:border-rf-primary"
                 placeholder="e.g. Morning focus"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-            </section>
-          )}
+              <p className="text-[11.5px] text-rf-ink-mute">Only you see this on your calendar</p>
+            </div>
+          ) : null}
 
           {/* Color — everyone can set for their own view */}
-          <section className="pt-1 border-t border-rf-line-soft">
-            <label className="block text-xs font-medium text-rf-ink-mute uppercase tracking-wide mb-1.5">
-              Color
-            </label>
-            <p className="text-xs text-rf-ink-mute mb-2">
-              Your view only — light and dark variants follow your theme
-            </p>
-            <div className="flex flex-wrap gap-2 items-center">
+          <div className="flex flex-col gap-2">
+            <span className="text-[11.5px] font-extrabold uppercase tracking-[0.06em] text-rf-ink-mute">Color</span>
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => handleColorChange("")}
-                className={`h-10 w-10 rounded-lg border-2 transition-all shrink-0 flex items-center justify-center text-sm font-medium ${
-                  !color
-                    ? "border-rf-rose ring-2 ring-rf-rose/30 bg-rf-line-soft text-rf-ink-soft"
-                    : "border-rf-line hover:border-gray-400 dark:hover:border-gray-500 bg-rf-line-soft text-rf-ink-mute"
-                }`}
                 title="Default"
+                aria-pressed={!color}
+                className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border-2 bg-rf-line-soft text-[13px] font-bold text-rf-ink-mute transition-transform hover:scale-110 ${
+                  !color ? "border-rf-card shadow-[0_0_0_2px_var(--rf-primary)]" : "border-rf-chunk"
+                }`}
               >
                 —
               </button>
               {SESSION_COLOR_PRESETS.map((preset, index) => {
-                const displayColor = isDark ? preset.dark : preset.light;
                 const isSelected = selectedColorIndex === index;
                 return (
                   <button
                     key={index}
                     type="button"
                     onClick={() => handleColorChange(preset.light)}
-                    className={`h-10 w-10 rounded-lg border-2 transition-all shrink-0 ${
-                      isSelected
-                        ? "border-rf-rose ring-2 ring-rf-rose/30"
-                        : "border-rf-line hover:border-gray-400 dark:hover:border-gray-500"
-                    }`}
-                    style={{ backgroundColor: displayColor }}
                     title={`Color ${index + 1}`}
-                  />
+                    aria-pressed={isSelected}
+                    className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border-2 transition-transform hover:scale-110 ${
+                      isSelected ? "border-rf-card shadow-[0_0_0_2px_var(--rf-primary)]" : "border-rf-chunk"
+                    }`}
+                    style={{ backgroundColor: isDark ? preset.dark : preset.light }}
+                  >
+                    {isSelected ? <Check className="h-3.5 w-3.5 text-rf-ink" strokeWidth={3} aria-hidden /> : null}
+                  </button>
                 );
               })}
             </div>
-          </section>
-
-          {/* Partner (when booked) */}
-          {otherName && (
-            <section className="pt-1 border-t border-rf-line-soft">
-              <p className="text-xs font-medium text-rf-ink-mute uppercase tracking-wide mb-2">
-                Partner
-              </p>
-              <div className="rounded-lg bg-rf-bg px-3 py-2.5 flex items-center gap-3">
-                <Avatar className="h-10 w-10 shrink-0">
-                  {other?.avatar_url ? (
-                    <AvatarImage src={other.avatar_url} alt={otherName} />
-                  ) : null}
-                  <AvatarFallback className="text-sm font-semibold bg-rf-cream-bg text-rf-plum-ink">
-                    {(otherName[0] || "?").toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                <p className="text-sm font-medium text-rf-ink">
-                  {otherName}
-                </p>
-                {other?.username && (
-                  <p className="text-xs text-rf-ink-mute mt-0.5">
-                    @{other.username}
-                  </p>
-                )}
-                <div className="flex gap-3 mt-2 text-xs text-rf-ink-mute">
-                  <span>You: quiet {selfQuiet ? "on" : "off"}</span>
-                  <span>Partner: quiet {partnerQuiet ? "on" : "off"}</span>
-                </div>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* Join */}
-          {isBooked && (
-            <section className="pt-1 border-t border-rf-line-soft">
-              <p className="text-xs font-medium text-rf-ink-mute uppercase tracking-wide mb-2">
-                Live call
-              </p>
-              {canJoin ? (
-                <a
-                  href={`/sessions/${event.id}`}
-                  className="rf-btn-primary w-full rounded-xl px-4 py-2.5 text-sm"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-4 w-4"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
-                  </svg>
-                  Join session
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-rf-line-soft px-4 py-2.5 text-sm font-medium text-rf-ink-mute cursor-not-allowed"
-                  title="Join opens 5 minutes before the session starts"
-                >
-                  Join opens 5 min before start
-                </button>
-              )}
-            </section>
-          )}
+            <p className="text-[11.5px] text-rf-ink-mute">
+              Your view only — light and dark variants follow your theme
+            </p>
+          </div>
         </div>
 
         {/* Footer actions */}
-        <div className="px-5 py-4 border-t border-rf-line bg-rf-bg/50 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm text-rf-plum-ink min-h-[1.25rem]">
-            {friendReqStatus}
-          </div>
-          <div className="flex flex-wrap gap-2 justify-end">
-            {other && !isFriend && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t-2 border-rf-divider px-5 py-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {other && !isFriend ? (
               <button
                 type="button"
                 onClick={sendFriendRequest}
-                className="rounded-lg border border-rf-peach bg-rf-cream-bg px-3 py-2 text-sm font-medium text-rf-plum-ink hover:bg-rf-peach/35 transition-colors"
+                className={`h-[38px] rounded-xl border-2 border-b-4 border-rf-pink bg-rf-pink-soft px-3 text-[13px] font-extrabold text-rf-pink-ink ${chunky}`}
               >
-                Add friend
+                {friendReqStatus ?? "Add friend"}
               </button>
-            )}
-            {onLeave && !isOwner && (
+            ) : null}
+            {onLeave && !isOwner ? (
               <button
                 type="button"
                 onClick={onLeave}
-                className="rounded-lg border border-amber-500/60 dark:border-amber-500/50 px-3 py-2 text-sm font-medium text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
+                className="rf-btn-warn h-[38px] rounded-xl px-3 text-[13px]"
               >
-                Leave session
+                Leave
               </button>
-            )}
-            {self && (
+            ) : null}
+          </div>
+          <div className="ml-auto flex gap-2">
+            <button type="button" onClick={onClose} className="rf-btn h-[38px] rounded-xl px-3.5 text-[13px]">
+              Close
+            </button>
+            {self ? (
               <button
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="rf-btn-primary rounded-xl px-4 py-2 text-sm"
+                className="rf-btn-primary h-[38px] rounded-xl px-4 text-[13px]"
               >
                 {saving ? "Saving…" : "Save"}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="rf-btn rounded-xl px-4 py-2 text-sm"
-            >
-              Close
-            </button>
+            ) : null}
           </div>
         </div>
       </div>
