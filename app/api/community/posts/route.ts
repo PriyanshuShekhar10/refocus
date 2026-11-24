@@ -11,6 +11,7 @@ import {
 } from "@/lib/communityMentions.server";
 import { notifyCommunityMentions } from "@/lib/notifyCommunityMention";
 import { ADMIN_ROLE } from "@/lib/admin";
+import { requireCommunityUnlocked } from "@/lib/communityUnlock.server";
 
 // GET - Fetch posts with pagination
 export async function GET(req: NextRequest) {
@@ -18,6 +19,8 @@ export async function GET(req: NextRequest) {
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const unlockGate = await requireCommunityUnlocked(userId);
+  if (unlockGate) return unlockGate;
 
   const { searchParams } = new URL(req.url);
   const cursor = searchParams.get("cursor");
@@ -151,6 +154,8 @@ export async function POST(req: NextRequest) {
   const { requireCommunityAccess } = await import("@/lib/communityModeration");
   const moderationGate = await requireCommunityAccess(userId);
   if (moderationGate) return moderationGate;
+  const unlockGate = await requireCommunityUnlocked(userId);
+  if (unlockGate) return unlockGate;
 
   const body = await req.json().catch(() => ({}));
   const { content } = body as { content?: string };

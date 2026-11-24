@@ -10,8 +10,8 @@ type PostsResponse = {
   nextCursor?: string | null;
 };
 
-export function useCommunityPosts(limit = 20) {
-  const key = swrKeys.communityPosts(limit);
+export function useCommunityPosts(limit = 20, enabled = true) {
+  const key = enabled ? swrKeys.communityPosts(limit) : null;
   const { data, error, isLoading, isValidating, mutate } =
     useSWR<PostsResponse>(key);
 
@@ -67,7 +67,7 @@ export function useCommunityPosts(limit = 20) {
   return {
     posts: data?.posts ?? [],
     nextCursor: data?.nextCursor ?? null,
-    loading: isLoading && !data,
+    loading: enabled && isLoading && !data,
     isValidating,
     error: error ? (error as Error).message : null,
     refresh: mutate,

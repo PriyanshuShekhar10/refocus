@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { requireVerifiedEmail } from "@/lib/requireVerifiedEmail";
+import { requireCommunityUnlocked } from "@/lib/communityUnlock.server";
 
 // POST - Toggle like on a post
 export async function POST(
@@ -16,6 +17,8 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const emailGate = await requireVerifiedEmail(userId);
   if (emailGate) return emailGate;
+  const unlockGate = await requireCommunityUnlocked(userId);
+  if (unlockGate) return unlockGate;
 
 
   const { postId } = await params;

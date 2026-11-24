@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import MentionComposer from "@/components/community/MentionComposer";
 import { Loader2, MessageSquare, Users } from "lucide-react";
+import { MascotEyes } from "@/components/brand/MascotEyes";
 import PostCard, { Comment } from "./PostCard";
 import WelcomeBoard from "./WelcomeBoard";
 import WelcomeBoardPanel from "./WelcomeBoardPanel";
@@ -15,6 +16,10 @@ import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import { useAdminMe } from "@/hooks/useAdminMe";
 import useSWR from "swr";
 import { swrKeys } from "@/lib/swr/keys";
+import {
+  COMMUNITY_REQUIRED_SESSIONS,
+  COMMUNITY_LOCKED_MESSAGE,
+} from "@/lib/communityUnlock";
 
 type ProfilePreviewPayload = {
   username: string;
@@ -45,15 +50,29 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
     session?.user?.image ?? null,
   );
 
+  const { data: access, isLoading: accessLoading } = useSWR<{
+    attended: number;
+    required: number;
+    unlocked: boolean;
+  }>(swrKeys.communityAccess);
+  const unlocked = access?.unlocked === true;
+  const attendedSessions = Math.min(
+    access?.attended ?? 0,
+    access?.required ?? COMMUNITY_REQUIRED_SESSIONS,
+  );
+  const requiredSessions = access?.required ?? COMMUNITY_REQUIRED_SESSIONS;
+  const locked = !accessLoading && !!access && !access.unlocked;
+
   const {
     posts,
     nextCursor,
-    loading,
+    loading: postsLoading,
     loadMore,
     prependPost,
     updatePosts,
     refresh: refreshPosts,
-  } = useCommunityPosts();
+  } = useCommunityPosts(20, unlocked);
+  const loading = accessLoading || postsLoading;
   const [loadingMore, setLoadingMore] = useState(false);
   const [newPostContent, setNewPostContent] = useState("");
   const [posting, setPosting] = useState(false);
@@ -73,8 +92,11 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const { canInteract, message: verifyMessage } = useEmailVerified();
 
-  const canParticipate = canInteract && !communityBanned && !communityMuted;
-  const participationMessage = communityBanned
+  const canParticipate =
+    canInteract && !communityBanned && !communityMuted && !locked;
+  const participationMessage = locked
+    ? COMMUNITY_LOCKED_MESSAGE
+    : communityBanned
     ? "You are banned from the community."
     : communityMuted
       ? "You are muted in the community."
@@ -310,10 +332,16 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
             </div>
           ) : null}
           <section
-            className={`min-w-0 flex-[1_1_480px] flex-col gap-4 ${
+            className={`relative min-w-0 flex-[1_1_480px] flex-col gap-4 ${
               isMobile && mobileView === "welcome" ? "hidden" : "flex"
-            }`}
+            } ${locked ? "min-h-[460px]" : ""}`}
           >
+            {locked ? (
+              <CommunityLockedOverlay
+                attended={attendedSessions}
+                required={requiredSessions}
+              />
+            ) : null}
 
             {/* Composer */}
             <div className="rounded-[14px] border border-rf-line bg-rf-card px-[18px] py-4">
@@ -369,7 +397,23 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
               </div>
             </div>
 
-            {loading ? (
+            {locked ? (
+              <div
+                aria-hidden
+                className="divide-y divide-rf-line rounded-[14px] border border-rf-line bg-rf-card px-[18px]"
+              >
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex gap-3 py-4">
+                    <div className="h-10 w-10 shrink-0 rounded-full bg-rf-line-soft" />
+                    <div className="flex-1 space-y-2 pt-1">
+                      <div className="h-3 w-1/3 rounded bg-rf-line-soft" />
+                      <div className="h-3 w-full rounded bg-rf-line-soft" />
+                      <div className="h-3 w-4/5 rounded bg-rf-line-soft" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : loading ? (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-6 w-6 animate-spin text-rf-ink-mute" />
               </div>
@@ -419,6 +463,50 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
               onPreviewProfile={onPreviewProfile}
             />
           ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Share of the bar that is pre-filled at 0 sessions (same head start as a streak bar). */
+const LOCK_BAR_MIN_PERCENT = 30;
+
+/** Blurred overlay over the composer + feed until enough sessions are attended. */
+function CommunityLockedOverlay({
+  attended,
+  required,
+}: {
+  attended: number;
+  required: number;
+}) {
+  const fillPercent = Math.round(
+    LOCK_BAR_MIN_PERCENT +
+      (100 - LOCK_BAR_MIN_PERCENT) * Math.min(attended / required, 1),
+  );
+  return (
+    <div className="absolute inset-0 z-10 flex items-start justify-center rounded-[14px] bg-rf-card/60 px-4 pt-14 backdrop-blur-[6px]">
+      <div
+        role="status"
+        className="flex w-full max-w-[360px] flex-col items-center rounded-[18px] border border-rf-line bg-rf-card p-4 pb-6 text-center shadow-lg"
+      >
+        <div className="grid h-24 w-24 place-items-center rounded-2xl bg-rf-side-bg">
+          <MascotEyes size={64} />
+        </div>
+        <div className="mt-4 text-[16px] font-medium tracking-[-0.01em] text-rf-ink">
+          Complete {required} sessions to unlock community
+        </div>
+
+        <div className="mt-4 flex w-full items-center gap-3">
+          <span className="relative h-3 flex-1 overflow-hidden rounded-full bg-rf-line-soft">
+            <span
+              className="absolute inset-y-0 left-0 rounded-full bg-rf-primary transition-[width] duration-500"
+              style={{ width: `${fillPercent}%` }}
+            />
+          </span>
+          <span className="font-rf-mono text-[12px] font-medium tabular-nums text-rf-ink">
+            {attended}/{required}
+          </span>
         </div>
       </div>
     </div>

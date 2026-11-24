@@ -21,6 +21,7 @@ export const swrKeys = {
   communityWelcomePage: (cursor: string, limit = 30) =>
     `/api/community/welcome?cursor=${cursor}&limit=${limit}`,
   globalChat: (limit = 30) => `/api/global-chat?limit=${limit}`,
+  communityAccess: "/api/community/access",
   communityMatch: "/api/community/match",
   communityLeaderboard: "/api/community/leaderboard",
   sessions: (from: string, to: string) =>

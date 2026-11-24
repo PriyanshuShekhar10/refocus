@@ -127,6 +127,7 @@ export function MascotEyes({ size = 44 }: { size?: number }) {
       title="Refocus"
       onClick={() => setMood((m) => (m + 1) % MOODS.length)}
       className="grid h-12 w-12 place-items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      style={{ width: Math.max(48, size), height: Math.max(48, size) }}
     >
       <svg
         viewBox="14 30 72 40"

@@ -12,6 +12,7 @@ import {
   toObjectIdList,
 } from "@/lib/communityMentions.server";
 import { notifyCommunityMentions } from "@/lib/notifyCommunityMention";
+import { requireCommunityUnlocked } from "@/lib/communityUnlock.server";
 
 // GET - Fetch comments for a post
 export async function GET(
@@ -22,6 +23,8 @@ export async function GET(
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const unlockGate = await requireCommunityUnlocked(userId);
+  if (unlockGate) return unlockGate;
 
   const { postId } = await params;
 
@@ -102,6 +105,8 @@ export async function POST(
   const { requireCommunityAccess } = await import("@/lib/communityModeration");
   const moderationGate = await requireCommunityAccess(userId);
   if (moderationGate) return moderationGate;
+  const unlockGate = await requireCommunityUnlocked(userId);
+  if (unlockGate) return unlockGate;
 
   const { postId } = await params;
 
