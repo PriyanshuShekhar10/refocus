@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ObjectId, type Db } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { isUserAdmin } from "@/lib/admin";
+import { userIsReviewDemo } from "@/lib/reviewDemo";
 import { resolvePublicAttendanceForUser } from "@/lib/sessionAttendanceQuery";
 import {
   COMMUNITY_LOCKED_CODE,
@@ -29,8 +30,9 @@ export async function countAttendedSessions(
 }
 
 export async function getCommunityUnlockStatus(userId: string) {
-  // Admins moderate the feed, so they are never gated.
-  if (await isUserAdmin(userId)) {
+  // Admins moderate the feed and the App Review demo account must see it,
+  // so neither is gated.
+  if ((await isUserAdmin(userId)) || (await userIsReviewDemo(userId))) {
     return {
       attended: COMMUNITY_REQUIRED_SESSIONS,
       required: COMMUNITY_REQUIRED_SESSIONS,
