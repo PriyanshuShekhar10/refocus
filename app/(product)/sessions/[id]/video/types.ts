@@ -26,6 +26,8 @@ export type VideoStageProps = {
   userId: string;
   /** Only Stream needs this — lets it refetch a fresh token when the one it joined with expires. */
   sessionId: string;
+  /** Only Stream uses this — chat disconnects once the call window closes, so it stops refreshing a token the server will refuse. */
+  sessionEndIso?: string;
   /**
    * Daily-only: encoded into the iframe URL (`startAudioOff`) before join.
    * Stream ignores this prop — its call type already forces mic off by

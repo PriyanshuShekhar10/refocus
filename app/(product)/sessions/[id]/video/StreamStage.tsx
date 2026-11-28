@@ -171,6 +171,7 @@ export const StreamStage = forwardRef<VideoStageHandle, VideoStageProps>(functio
     join,
     userId,
     sessionId,
+    sessionEndIso,
     chatOpen,
     onCloseChat,
     onLeft,
@@ -334,6 +335,7 @@ export const StreamStage = forwardRef<VideoStageHandle, VideoStageProps>(functio
     channelType: join.chat?.channelType,
     channelId: join.chat?.channelId,
     chatOpen,
+    sessionEndIso,
   });
   const isNarrowViewport = useIsNarrowViewport();
 

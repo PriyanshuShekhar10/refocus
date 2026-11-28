@@ -10,12 +10,12 @@ export function getAblyClient(): Ably.Realtime {
   if (!client) {
     client = new Ably.Realtime({
       authCallback: (_params, callback) => {
-        fetch("/api/ably/token")
+        fetch("/api/ably/token?format=token", { cache: "no-store" })
           .then(async (res) => {
             if (!res.ok) throw new Error(`Ably token request failed (${res.status})`);
-            const tokenRequest = (await res.json()) as Ably.TokenRequest;
-            lastCapability = tokenRequest.capability ?? null;
-            callback(null, tokenRequest);
+            const token = (await res.json()) as Ably.TokenDetails;
+            lastCapability = token.capability ?? null;
+            callback(null, token);
           })
           .catch((err: Error) => callback(err.message, null));
       },

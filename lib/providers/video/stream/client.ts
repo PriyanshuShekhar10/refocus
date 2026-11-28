@@ -12,6 +12,8 @@ export function getStreamServerClient(): StreamClient {
       "STREAM_API_KEY and STREAM_API_SECRET must be set to use the stream video provider",
     );
   }
-  client = new StreamClient(apiKey, apiSecret);
+  // The SDK default is 3s, which Stream occasionally exceeds; a timeout here
+  // means the user can't get a call token, so allow more headroom.
+  client = new StreamClient(apiKey, apiSecret, { timeout: 10_000 });
   return client;
 }

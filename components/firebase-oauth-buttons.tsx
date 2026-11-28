@@ -19,6 +19,27 @@ import {
 import { Loader2 } from "lucide-react";
 import { DButton } from "@/components/design";
 import { getBrowserFingerprint } from "@/lib/browserFingerprint";
+import { useHasMounted } from "@/hooks/useHasMounted";
+
+/**
+ * Instagram / Facebook / Messenger in-app browsers. Google blocks OAuth in
+ * embedded webviews, so the popup fails there (PostHog: "INTERNAL ASSERTION
+ * FAILED: Pending promise was never set" from paid IG traffic).
+ */
+function detectInAppBrowser(): { inApp: boolean; android: boolean } {
+  if (typeof navigator === "undefined") return { inApp: false, android: false };
+  const ua = navigator.userAgent || "";
+  return {
+    inApp: /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Threads/i.test(ua),
+    android: /Android/i.test(ua),
+  };
+}
+
+/** Android: hand the current page to Chrome via an intent URL. */
+function openInChromeHref(): string {
+  const { host, pathname, search, hash } = window.location;
+  return `intent://${host}${pathname}${search}${hash}#Intent;scheme=https;package=com.android.chrome;end`;
+}
 
 type FirebaseOAuthButtonsProps = {
   disabled?: boolean;
@@ -125,6 +146,8 @@ export function FirebaseOAuthButtons({
 }: FirebaseOAuthButtonsProps) {
   const [loadingProvider, setLoadingProvider] = useState<OAuthProviderKey | null>(null);
   const isLoading = loadingProvider !== null;
+  const mounted = useHasMounted();
+  const inAppBrowser = mounted ? detectInAppBrowser() : { inApp: false, android: false };
 
   const setProviderLoading = useCallback((provider: OAuthProviderKey | null) => {
     setLoadingProvider(provider);
@@ -195,6 +218,30 @@ export function FirebaseOAuthButtons({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {inAppBrowser.inApp ? (
+        <div
+          role="note"
+          style={{
+            borderRadius: 12,
+            border: "1px solid var(--line)",
+            background: "var(--line-soft)",
+            padding: "10px 12px",
+            fontSize: 13,
+            lineHeight: 1.45,
+            color: "var(--ink-soft)",
+          }}
+        >
+          Google sign-in doesn&apos;t work inside this app&apos;s browser.{" "}
+          {inAppBrowser.android ? (
+            <a href={openInChromeHref()} style={{ fontWeight: 600 }}>
+              Open in Chrome
+            </a>
+          ) : (
+            <>Tap <strong>⋯</strong> and choose <strong>Open in browser</strong></>
+          )}
+          , or continue with email below.
+        </div>
+      ) : null}
       {keys.map((key) => (
         <DButton
           key={key}

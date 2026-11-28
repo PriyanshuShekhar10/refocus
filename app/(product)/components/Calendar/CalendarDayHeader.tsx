@@ -3,6 +3,7 @@
 import { formatLocalDate } from "@/lib/localTime";
 import { ymdInTimeZone } from "@/lib/zonedTime";
 import { cn } from "@/lib/utils";
+import { useHasMounted } from "@/hooks/useHasMounted";
 
 type ViewDays = 3 | 5 | 7;
 
@@ -20,7 +21,10 @@ export function CalendarDayHeader({
   timeZone,
   endInset = 0,
 }: CalendarDayHeaderProps) {
-  const todayKey = ymdInTimeZone(new Date(), timeZone);
+  // Dates depend on the visitor's time zone/locale; render them only after
+  // hydration so the server (UTC) and client markup match (React #418).
+  const mounted = useHasMounted();
+  const todayKey = mounted ? ymdInTimeZone(new Date(), timeZone) : "";
 
   return (
     <div
@@ -39,8 +43,8 @@ export function CalendarDayHeader({
         {days.map((day) => {
           const key = ymdInTimeZone(day, timeZone);
           const isToday = key === todayKey;
-          const weekday = formatLocalDate(day, { weekday: "short" });
-          const dateNum = formatLocalDate(day, { day: "numeric" });
+          const weekday = mounted ? formatLocalDate(day, { weekday: "short" }) : "\u00a0";
+          const dateNum = mounted ? formatLocalDate(day, { day: "numeric" }) : "\u00a0";
 
           return (
             <div

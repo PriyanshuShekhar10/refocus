@@ -38,3 +38,24 @@ export async function createAblyTokenRequest(params: {
     ttl: 60 * 60 * 1000, // 1 hour
   });
 }
+
+/**
+ * Issues a ready-to-use Ably token (TokenDetails) for a client.
+ *
+ * We used to hand the browser a signed TokenRequest instead, but those are
+ * single-use (nonce) and only valid briefly (timestamp), so a delayed or
+ * repeated use — a device waking from sleep, a retried auth — failed with
+ * "Timestamp not current" / "Nonce value replayed". A token is valid for its
+ * whole TTL and can be reused.
+ */
+export async function createAblyToken(params: {
+  clientId: string;
+  capability?: string;
+}) {
+  const rest = getRestClient();
+  return rest.auth.requestToken({
+    clientId: params.clientId,
+    capability: params.capability,
+    ttl: 60 * 60 * 1000, // 1 hour
+  });
+}

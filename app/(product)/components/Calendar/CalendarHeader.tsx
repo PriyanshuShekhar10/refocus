@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Flame, ListFilter, Plus } from "lucide-react";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { cn } from "@/lib/utils";
+import { useHasMounted } from "@/hooks/useHasMounted";
 import { DURATION_OPTIONS, type DurationMin } from "@/constants/calendar";
 import BookSessionButton from "../BookSessionButton";
 
@@ -57,7 +58,9 @@ export function CalendarHeader({
   onToggleDuration,
 }: CalendarHeaderProps) {
   const { timeZone } = useUserTimezone();
-  const rangeLabel = formatVisibleRange(startDate, visibleDays, timeZone);
+  // Time-zone/locale dependent: render after hydration to avoid React #418.
+  const mounted = useHasMounted();
+  const rangeLabel = mounted ? formatVisibleRange(startDate, visibleDays, timeZone) : "\u00a0";
   const [filterOpen, setFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
   const hiddenCount = DURATION_OPTIONS.length - durationFilter.length;

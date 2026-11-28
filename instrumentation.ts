@@ -7,8 +7,24 @@ import type { Instrumentation } from "next";
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  silenceKnownExperimentalWarning();
   const { installServerLogging } = await import("./lib/observability/logs");
   installServerLogging();
+}
+
+/**
+ * Node prints "ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER …" to
+ * stderr from inside the framework on every cold start. Vercel records stderr
+ * as error-level logs, so it drowned out real errors in PostHog. Drop only
+ * that warning; every other warning still goes through.
+ */
+function silenceKnownExperimentalWarning() {
+  const original = process.emitWarning.bind(process) as (...args: unknown[]) => void;
+  process.emitWarning = ((warning: unknown, ...rest: unknown[]) => {
+    const text = typeof warning === "string" ? warning : (warning as Error | undefined)?.message ?? "";
+    if (text.includes("USE_MAIN_CONTEXT_DEFAULT_LOADER")) return;
+    original(warning, ...rest);
+  }) as typeof process.emitWarning;
 }
 
 export const onRequestError: Instrumentation.onRequestError = async (err, request, context) => {

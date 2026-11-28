@@ -810,6 +810,7 @@ export default function ClientCall({
               join={join}
               userId={currentUserId}
               sessionId={sessionId}
+              sessionEndIso={prejoin.endIso}
               startMuted={startMuted}
               isDark={isDark}
               chatOpen={chatOpen}
