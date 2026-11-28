@@ -340,9 +340,9 @@ function DashboardContent() {
   const { wallpaperUrl } = useDashboardWallpaper();
 
   const showWallpaper = !!wallpaperUrl;
-  const mainBgClass = showWallpaper
-    ? "bg-dashboard-wallpaper"
-    : "rf-dots";
+  // The wallpaper covers the main area *and* the right sidebar (which has no
+  // background of its own), so it shows through behind the sidebar too.
+  const mainBgClass = showWallpaper ? "" : "rf-dots";
 
   const calendarPadding = isMobile ? "h-full" : "h-full p-4";
 
@@ -358,14 +358,14 @@ function DashboardContent() {
       </div>
       <div className="ml-0 flex min-w-0 flex-1 flex-col overflow-hidden lg:ml-[72px]">
         <EmailVerificationStrip />
-        <div className="flex min-h-0 flex-1 overflow-hidden pb-16 lg:pb-0">
+        <div
+          className={`flex min-h-0 flex-1 overflow-hidden pb-16 lg:pb-0 ${
+            showWallpaper ? "bg-dashboard-wallpaper" : ""
+          }`}
+          style={showWallpaper ? { backgroundImage: `url(${wallpaperUrl})` } : undefined}
+        >
           <WallpaperProvider active={!!showWallpaper}>
-          <main
-            className={`min-h-0 flex-1 overflow-hidden ${mainBgClass}`}
-            style={
-              showWallpaper ? { backgroundImage: `url(${wallpaperUrl})` } : undefined
-            }
-          >
+          <main className={`min-h-0 flex-1 overflow-hidden ${mainBgClass}`}>
             <TabPanel tab="dashboard" activeTab={activeTab} mounted={visitedTabs.has("dashboard")} className="h-full">
               <div className={calendarPadding}>
                 <Dashboard onPreviewProfile={setProfilePreview} />
