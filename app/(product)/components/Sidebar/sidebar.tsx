@@ -11,7 +11,6 @@ import {
   MessageCircle,
   Settings2,
   ShieldCheck,
-  Trophy,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -149,12 +148,6 @@ const SideBar: FC<SideBarProps> = ({
           text="Community"
           onClick={() => onSelect("community")}
           active={activeTab === "community"}
-        />
-        <SideBarIcon
-          icon={<Trophy size={20} strokeWidth={1.9} />}
-          text="Leaderboard"
-          onClick={() => onSelect("leaderboard")}
-          active={activeTab === "leaderboard"}
         />
       </nav>
 

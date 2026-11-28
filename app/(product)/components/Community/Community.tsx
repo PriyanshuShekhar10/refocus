@@ -4,14 +4,18 @@ import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import MentionComposer from "@/components/community/MentionComposer";
-import { Loader2, MessageSquare, Users } from "lucide-react";
+import { Loader2, MessageCircle, MessageSquare, PartyPopper, Trophy } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { MascotEyes } from "@/components/brand/MascotEyes";
 import PostCard, { Comment } from "./PostCard";
 import WelcomeBoard from "./WelcomeBoard";
-import WelcomeBoardPanel from "./WelcomeBoardPanel";
+import { Leaderboard } from "../Leaderboard";
+import type { Metric } from "../Leaderboard/Leaderboard";
+import { COMMUNITY_VIEWS, communityHref, type CommunityView } from "@/lib/dashboardTabs";
+import { useHasMounted } from "@/hooks/useHasMounted";
+import type { WelcomeAnnouncement } from "@/lib/welcomeAnnouncements";
 import { useEmailVerified } from "@/hooks/useEmailVerified";
 import { useIsMobileShell } from "@/hooks/useIsMobileShell";
-import { useCommunityPanelLayout } from "@/hooks/useCommunityPanelLayout";
 import { useCommunityPosts } from "@/hooks/useCommunityPosts";
 import { useAdminMe } from "@/hooks/useAdminMe";
 import useSWR from "swr";
@@ -36,6 +40,37 @@ interface CommunityProps {
 
 
 export default function Community({ onPreviewProfile }: CommunityProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const viewFromUrl = (): CommunityView => {
+    const v = searchParams.get("view");
+    if (v && (COMMUNITY_VIEWS as readonly string[]).includes(v)) return v as CommunityView;
+    // Old `?tab=leaderboard` links land on the leaderboard view.
+    if (searchParams.get("tab") === "leaderboard") return "leaderboard";
+    return "leaderboard";
+  };
+  const [view, setView] = useState<CommunityView>(viewFromUrl);
+  const [boardMetric, setBoardMetric] = useState<Metric>("sessions");
+  useEffect(() => {
+    setView(viewFromUrl());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+  const selectView = (next: CommunityView) => {
+    setView(next);
+    router.replace(communityHref(next), { scroll: false });
+  };
+
+  // Count of people who joined today, for the "Recently joined" tab badge.
+  // Same SWR key as WelcomeBoard, so it's one request. Client-only (time zone).
+  const mounted = useHasMounted();
+  const { data: welcomeData } = useSWR<{ announcements?: WelcomeAnnouncement[] }>(
+    swrKeys.communityWelcome(8),
+  );
+  const joinedToday = mounted
+    ? (welcomeData?.announcements ?? []).filter(
+        (a) => new Date(a.createdAt).toDateString() === new Date().toDateString(),
+      ).length
+    : 0;
   const { data: session } = useSession();
   const currentUserId = (session?.user as { id?: string } | undefined)?.id;
   const currentUserName =
@@ -71,13 +106,12 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
     prependPost,
     updatePosts,
     refresh: refreshPosts,
-  } = useCommunityPosts(20, unlocked);
+  } = useCommunityPosts(20, unlocked && view === "community");
   const loading = accessLoading || postsLoading;
   const [loadingMore, setLoadingMore] = useState(false);
   const [newPostContent, setNewPostContent] = useState("");
   const [posting, setPosting] = useState(false);
   const { isMobile } = useIsMobileShell();
-  const { layout, setLayout, chatWidth } = useCommunityPanelLayout();
   const { isAdmin } = useAdminMe();
   const { data: meData } = useSWR<{
     user?: {
@@ -132,7 +166,7 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
     return () => {
       if (ref) observer.unobserve(ref);
     };
-  }, [nextCursor, loadingMore, loadMore]);
+  }, [nextCursor, loadingMore, loadMore, view]);
 
   const collapseComposer = () => {
     setNewPostContent("");
@@ -265,76 +299,84 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
       </AvatarFallback>
     </Avatar>
   );
-  const showPanel = !isMobile && layout === "split";
-  const [mobileView, setMobileView] = useState<"feed" | "welcome">("feed");
+  const tabs: Array<{ key: CommunityView; label: string; shortLabel?: string; icon: React.ReactNode; count?: number }> = [
+    { key: "leaderboard", label: "Leaderboard", icon: <Trophy className="h-[15px] w-[15px]" /> },
+    { key: "community", label: "Community", icon: <MessageCircle className="h-[15px] w-[15px]" /> },
+    { key: "joined", label: "Recently joined", shortLabel: "Joined", icon: <PartyPopper className="h-[15px] w-[15px]" />, count: joinedToday },
+  ];
+  const subtitle =
+    view === "joined"
+      ? "Say hi to people who just joined"
+      : view === "leaderboard"
+        ? boardMetric === "sessions"
+          ? "See who's showing up most"
+          : "Who's kept their focus streak alive"
+        : "Share updates and connect with others";
 
   return (
     // Desktop: the dashboard's section box scrolls this page (like every other
     // section), so its bottom padding ends the content instead of framing it.
     <div className={isMobile ? "h-full overflow-y-auto" : undefined}>
       <div
-        className={`mx-auto flex max-w-[980px] flex-col gap-5 ${
+        className={`mx-auto flex max-w-[980px] flex-col gap-6 ${
           isMobile ? "px-3 pb-24 pt-4" : ""
         } box-content`}
       >
-        {isMobile ? (
-          <div className="flex flex-col gap-3">
-            <div>
-              <h1 className="text-xl font-semibold text-rf-ink">Community</h1>
-              <p className="text-sm text-rf-ink-mute">
-                Share updates and connect with others.
-              </p>
-            </div>
-            <div className="flex rounded-lg bg-rf-line-soft p-1">
-              {(["feed", "welcome"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setMobileView(v)}
-                  className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                    mobileView === v
-                      ? "bg-rf-card text-rf-ink shadow-sm"
-                      : "text-rf-ink-mute"
-                  }`}
-                >
-                  {v === "feed" ? "Feed" : "Recently joined"}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-        <header className="flex flex-wrap items-end justify-between gap-4 rounded-[14px] border border-rf-line bg-rf-card p-6">
-          <div>
-            <h1 className="text-[clamp(24px,4vw,32px)] font-medium leading-[1.05] tracking-[-0.04em] text-rf-ink">
-              Community
-            </h1>
-            <p className="mt-2.5 text-sm text-rf-ink-soft">
-              Share updates and connect with others
-            </p>
-          </div>
-          {!isMobile && layout === "feed" ? (
-            <button
-              type="button"
-              onClick={() => setLayout("split")}
-              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-rf-line bg-rf-card px-3 text-[12.5px] font-medium text-rf-ink-soft transition-colors hover:text-rf-ink"
-            >
-              <Users className="h-3.5 w-3.5" />
-              Recently joined
-            </button>
-          ) : null}
+        <header className="flex flex-col gap-1.5">
+          <h1 className="text-[clamp(24px,4vw,32px)] font-semibold leading-[1.05] tracking-[-0.04em] text-rf-ink">
+            Community
+          </h1>
+          <p className="text-sm text-rf-ink-soft">{subtitle}</p>
         </header>
-        )}
 
-        <div className="flex flex-wrap items-start gap-5">
-          {isMobile && mobileView === "welcome" ? (
-            <div className="flex h-[calc(100vh-220px)] min-h-0 w-full flex-col overflow-hidden rounded-xl border border-rf-line bg-rf-card">
-              <WelcomeBoard onPreviewProfile={onPreviewProfile} />
-            </div>
-          ) : null}
+        <div
+          role="tablist"
+          aria-label="Community sections"
+          className="flex w-full max-w-full gap-0.5 rounded-xl border border-rf-line bg-rf-line-soft p-[3px] sm:inline-flex sm:w-fit"
+        >
+          {tabs.map((t) => {
+            const on = view === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => selectView(t.key)}
+                className={`inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] px-2 text-[12.5px] font-bold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-[13px] ${
+                  on ? "bg-rf-card text-rf-ink shadow-[0_2px_0_var(--rf-chunk)]" : "text-rf-ink-soft hover:text-rf-ink"
+                }`}
+              >
+                <span className="hidden sm:inline-flex">{t.icon}</span>
+                {t.shortLabel ? (
+                  <>
+                    <span className="sm:hidden">{t.shortLabel}</span>
+                    <span className="hidden sm:inline">{t.label}</span>
+                  </>
+                ) : (
+                  t.label
+                )}
+                {t.count ? (
+                  <span className="font-rf-mono text-[11px] text-rf-ink-mute">{t.count}</span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        {view === "leaderboard" ? (
+          <Leaderboard embedded onMetricChange={setBoardMetric} />
+        ) : null}
+
+        {view === "joined" ? (
+          <section className="overflow-clip rounded-[20px] border-2 border-b-[5px] border-rf-line bg-rf-card">
+            <WelcomeBoard onPreviewProfile={onPreviewProfile} autoHeight />
+          </section>
+        ) : null}
+
+        {view === "community" ? (
           <section
-            className={`relative min-w-0 flex-[1_1_480px] flex-col gap-4 ${
-              isMobile && mobileView === "welcome" ? "hidden" : "flex"
-            } ${locked ? "min-h-[460px]" : ""}`}
+            className={`relative flex min-w-0 flex-col gap-4 ${locked ? "min-h-[460px]" : ""}`}
           >
             {locked ? (
               <CommunityLockedOverlay
@@ -454,16 +496,7 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
               </div>
             )}
           </section>
-
-          {showPanel ? (
-            <WelcomeBoardPanel
-              layout={layout}
-              chatWidth={chatWidth}
-              onLayoutChange={setLayout}
-              onPreviewProfile={onPreviewProfile}
-            />
-          ) : null}
-        </div>
+        ) : null}
       </div>
     </div>
   );

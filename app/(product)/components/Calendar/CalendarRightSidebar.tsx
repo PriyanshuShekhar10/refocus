@@ -15,6 +15,7 @@ import { releaseAllLocalMediaStreams } from "@/lib/localMedia";
 import type { CalendarEvent } from "@/types/calendar";
 import { UpNextPanel } from "./UpNextPanel";
 import { attendanceLevel } from "@/lib/sessionAttendanceStats";
+import { LeaderboardMiniCard } from "./LeaderboardMiniCard";
 import { useClientGreeting } from "@/hooks/useClientGreeting";
 import { pickJoinableSession } from "@/lib/sessionWindow";
 import { useSidebarCollapse } from "@/hooks/useSidebarCollapse";
@@ -337,7 +338,7 @@ export function CalendarRightSidebar({
 
         {/* Expanded content */}
         <div
-          className={`absolute inset-0 flex flex-col gap-3 pb-2 overflow-y-auto transition-opacity duration-300 ${
+          className={`no-scrollbar absolute inset-0 flex flex-col gap-3 pb-2 overflow-y-auto transition-opacity duration-300 ${
             !isCollapsed ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
           }`}
         >
@@ -430,6 +431,7 @@ export function CalendarRightSidebar({
               ) : null}
             </Link>
           ) : null}
+          <LeaderboardMiniCard />
         </div>
       )}
 

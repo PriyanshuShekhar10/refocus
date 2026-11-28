@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock, Crown, Flame, Loader2, Search, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Clock, Crown, Flame, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import {
@@ -9,7 +9,7 @@ import {
   type LeaderboardMember,
 } from "@/hooks/useCommunityLeaderboard";
 
-type Metric = "sessions" | "streaks";
+export type Metric = "sessions" | "streaks";
 type SessionRange = "7d" | "30d" | "all";
 type StreakRange = "current" | "best";
 type RankedMember = LeaderboardMember & { value: number; rank: number };
@@ -53,18 +53,22 @@ function prevValueFor(m: LeaderboardMember, sessionRange: SessionRange): number 
   return sessionRange === "30d" ? m.p30 : m.p7;
 }
 
-export default function Leaderboard() {
+export default function Leaderboard({
+  embedded = false,
+  onMetricChange,
+}: {
+  /** Rendered inside Community: skip the page header (Community owns it). */
+  embedded?: boolean;
+  onMetricChange?: (metric: Metric) => void;
+} = {}) {
   const { members, loading, error } = useCommunityLeaderboard();
-  const [metric, setMetric] = useState<Metric>("sessions");
+  const [metric, setMetricState] = useState<Metric>("sessions");
+  const setMetric = (m: Metric) => {
+    setMetricState(m);
+    onMetricChange?.(m);
+  };
   const [sessionRange, setSessionRange] = useState<SessionRange>("7d");
   const [streakRange, setStreakRange] = useState<StreakRange>("current");
-  const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (searchOpen) searchInputRef.current?.focus();
-  }, [searchOpen]);
 
   const sorted = useMemo<RankedMember[]>(() => {
     if (!members) return [];
@@ -75,23 +79,15 @@ export default function Leaderboard() {
       .map((m, i) => ({ ...m, rank: i + 1 }));
   }, [members, metric, sessionRange, streakRange]);
 
-  const q = query.trim().toLowerCase();
-  const showPodium = !q;
-  // Default view only ever ranks 1–10 total — the podium is the top 3 of
-  // those 10, and the table below is the rest (ranks 4–10). Search instead
-  // shows every match, unranked-cap.
+  // Only ranks 1–10 are shown: the podium is the top 3, the table below is ranks 4–10.
   const top10 = sorted.slice(0, RANKED_LIMIT);
-  const listSrc = q
-    ? sorted.filter((m) => m.name.toLowerCase().includes(q))
-    : top10.slice(showPodium ? 3 : 0);
-  const noMatches = !!q && listSrc.length === 0;
+  const listSrc = top10.slice(3);
 
   // Your own row always appears somewhere — pinned to the bottom of the
   // table only if you don't already place within the top 10 (podium included).
   const mine = sorted.find((m) => m.isMe) ?? null;
-  const mineAlreadyShown =
-    !mine || (showPodium && mine.rank <= 3) || listSrc.some((m) => m.id === mine.id);
-  const displayRows = !q && mine && !mineAlreadyShown ? [...listSrc, mine] : listSrc;
+  const mineAlreadyShown = !mine || mine.rank <= 3 || listSrc.some((m) => m.id === mine.id);
+  const displayRows = mine && !mineAlreadyShown ? [...listSrc, mine] : listSrc;
 
   const unit = metric === "sessions" ? "sessions" : "day streak";
   const colLabel = metric === "sessions" ? "Sessions" : "Day streak";
@@ -100,17 +96,19 @@ export default function Leaderboard() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4 rounded-[14px] border border-rf-line bg-rf-card p-6">
-        <div>
-          <h1 className="text-[clamp(24px,4vw,32px)] font-medium leading-[1.05] tracking-[-0.04em] text-rf-ink">
-            Leaderboard
-          </h1>
-          <p className="mt-2.5 text-sm text-rf-ink-soft">{subtitle}</p>
-        </div>
-      </header>
+      {embedded ? null : (
+        <header className="flex flex-wrap items-end justify-between gap-4 rounded-[14px] border border-rf-line bg-rf-card p-6">
+          <div>
+            <h1 className="text-[clamp(24px,4vw,32px)] font-medium leading-[1.05] tracking-[-0.04em] text-rf-ink">
+              Leaderboard
+            </h1>
+            <p className="mt-2.5 text-sm text-rf-ink-soft">{subtitle}</p>
+          </div>
+        </header>
+      )}
 
       <section className="overflow-clip rounded-[20px] border-2 border-b-[5px] border-rf-line bg-rf-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 px-5">
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
           <div className="flex gap-2">
             <MetricTab
               active={metric === "sessions"}
@@ -126,41 +124,8 @@ export default function Leaderboard() {
             />
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {searchOpen ? (
-              <label className="flex h-[34px] w-[210px] items-center gap-2 rounded-full border border-rf-line bg-rf-card px-3 text-rf-ink-mute">
-                <Search className="h-[15px] w-[15px] shrink-0" strokeWidth={2} />
-                <input
-                  ref={searchInputRef}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Find a member"
-                  className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-rf-ink outline-none placeholder:text-rf-ink-mute"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchOpen(false);
-                    setQuery("");
-                  }}
-                  aria-label="Close search"
-                  className="grid h-5 w-5 place-items-center rounded-full text-rf-ink-mute hover:bg-rf-line-soft hover:text-rf-ink"
-                >
-                  <X className="h-3 w-3" strokeWidth={2.4} />
-                </button>
-              </label>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search members"
-                className="grid h-[34px] w-[34px] place-items-center rounded-full text-rf-ink-soft hover:bg-rf-line-soft hover:text-rf-ink"
-              >
-                <Search className="h-[17px] w-[17px]" strokeWidth={2} />
-              </button>
-            )}
-
-            <div className="flex rounded-lg bg-rf-line-soft p-1">
+          <div className="flex w-full items-center gap-2.5 sm:w-auto">
+            <div className="flex flex-1 rounded-lg bg-rf-line-soft p-1 sm:flex-none">
               {metric === "sessions"
                 ? (["7d", "30d", "all"] as const).map((k) => (
                     <RangePill
@@ -193,12 +158,10 @@ export default function Leaderboard() {
           </p>
         ) : (
           <>
-            {showPodium ? (
-              <Podium p1={sorted[0]} p2={sorted[1]} p3={sorted[2]} unit={unit} />
-            ) : null}
+            <Podium p1={sorted[0]} p2={sorted[1]} p3={sorted[2]} unit={unit} />
 
             <div className="border-t-2 border-rf-line-soft">
-              <div className="flex justify-between px-5 py-3 text-[11.5px] font-extrabold uppercase tracking-[0.06em] text-rf-ink-mute">
+              <div className="flex justify-between px-4 py-3 text-[11.5px] sm:px-5 font-extrabold uppercase tracking-[0.06em] text-rf-ink-mute">
                 <span>Member</span>
                 <span>{colLabel}</span>
               </div>
@@ -209,15 +172,10 @@ export default function Leaderboard() {
                   member={row}
                   metric={metric}
                   sessionRange={sessionRange}
-                  detached={!q && row.isMe && i === displayRows.length - 1 && !mineAlreadyShown}
+                  detached={row.isMe && i === displayRows.length - 1 && !mineAlreadyShown}
                 />
               ))}
 
-              {noMatches ? (
-                <p className="border-t border-rf-line-soft px-5 py-7 text-center text-[13.5px] text-rf-ink-mute">
-                  No members match “{query}”.
-                </p>
-              ) : null}
             </div>
           </>
         )}
@@ -268,7 +226,7 @@ function RangePill({
       type="button"
       onClick={onClick}
       className={cn(
-        "whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors",
+        "flex-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors sm:flex-none sm:px-3",
         active ? "bg-rf-card text-rf-ink shadow-sm" : "text-rf-ink-mute hover:text-rf-ink",
       )}
     >
@@ -313,14 +271,14 @@ function Podium({
   const b = toPodiumCard(p2);
   const c = toPodiumCard(p3);
   return (
-    <div className="mx-auto grid max-w-[640px] grid-cols-3 items-end gap-2 px-5 pb-8 pt-5">
+    <div className="mx-auto grid max-w-[640px] grid-cols-3 items-end gap-2 px-3 pb-8 pt-5 sm:px-5">
       <PodiumSpot
         card={b}
         unit={unit}
         rank={2}
-        size={80}
-        nameSize="text-[15px]"
-        valueSize="text-[34px]"
+        size="clamp(60px, 17vw, 80px)"
+        nameSize="text-[13.5px] sm:text-[15px]"
+        valueSize="text-[clamp(24px,7vw,34px)]"
         ringClassName="border-[#A9B4C2]"
         badgeClassName="border-[#A9B4C2] bg-rf-card text-[#5E6673]"
       />
@@ -328,13 +286,13 @@ function Podium({
         <Crown className="mb-1.5 h-[26px] w-[26px] fill-[#E5B93C] text-[#E5B93C]" strokeWidth={1.5} />
         <PodiumAvatar
           card={a}
-          size={108}
+          size="clamp(80px, 23vw, 108px)"
           ringClassName="border-[#E5B93C] shadow-[0_0_0_6px_#FFF9E6] dark:shadow-[0_0_0_6px_#2B2410]"
           badgeClassName="border-[#E5B93C] bg-[#FFF9E6] text-[#8A5A00] dark:bg-[#2B2410] dark:text-[#E8C765]"
           rank={1}
         />
-        <p className="mt-6 max-w-full truncate text-[16px] font-semibold text-rf-ink">{a.name}</p>
-        <p className="mt-1 text-[46px] font-bold leading-none tracking-[-0.03em] text-rf-ink [font-variant-numeric:tabular-nums]">
+        <p className="mt-6 max-w-full truncate text-[14.5px] font-semibold text-rf-ink sm:text-[16px]">{a.name}</p>
+        <p className="mt-1 text-[clamp(32px,10vw,46px)] font-bold leading-none tracking-[-0.03em] text-rf-ink [font-variant-numeric:tabular-nums]">
           {a.value}
         </p>
         <p className="mt-1 text-[12.5px] text-rf-ink-mute">{unit}</p>
@@ -343,9 +301,9 @@ function Podium({
         card={c}
         unit={unit}
         rank={3}
-        size={80}
-        nameSize="text-[15px]"
-        valueSize="text-[34px]"
+        size="clamp(60px, 17vw, 80px)"
+        nameSize="text-[13.5px] sm:text-[15px]"
+        valueSize="text-[clamp(24px,7vw,34px)]"
         ringClassName="border-rf-streak"
         badgeClassName="border-rf-streak bg-rf-streak-bg text-rf-streak-ink"
       />
@@ -361,7 +319,8 @@ function PodiumAvatar({
   rank,
 }: {
   card: PodiumCard;
-  size: number;
+  /** Any CSS length, so the podium can shrink on phones. */
+  size: number | string;
   ringClassName: string;
   badgeClassName: string;
   rank: number;
@@ -374,7 +333,7 @@ function PodiumAvatar({
       <Avatar className="h-full w-full" style={{ background: card.avatarUrl ? undefined : card.tint }}>
         {card.avatarUrl ? <AvatarImage src={card.avatarUrl} alt={card.name} /> : null}
         <AvatarFallback
-          className="bg-transparent text-[22px] font-semibold text-rf-ink"
+          className="bg-transparent text-[clamp(17px,5vw,22px)] font-semibold text-rf-ink"
           style={{ background: card.tint }}
         >
           {card.initials}
@@ -405,7 +364,7 @@ function PodiumSpot({
   card: PodiumCard;
   unit: string;
   rank: number;
-  size: number;
+  size: number | string;
   nameSize: string;
   valueSize: string;
   ringClassName: string;
@@ -471,20 +430,20 @@ function Row({
   return (
     <div
       className={cn(
-        "grid grid-cols-[28px_40px_minmax(0,1fr)_auto] items-center gap-3 border-t border-rf-line-soft px-5 py-3 hover:bg-rf-line-soft/60",
+        "grid grid-cols-[22px_36px_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-rf-line-soft px-4 py-3 hover:bg-rf-line-soft/60 sm:grid-cols-[28px_40px_minmax(0,1fr)_auto] sm:gap-3 sm:px-5",
         member.isMe && "bg-rf-primary/5",
         detached && "border-t-2 border-rf-line",
       )}
     >
       <span className="text-[13px] font-semibold text-rf-ink-mute [font-variant-numeric:tabular-nums]">{member.rank}</span>
-      <MemberAvatar member={member} />
+      <MemberAvatar member={member} size={36} />
       <div className="min-w-0">
         <p className="truncate text-[14.5px] font-medium text-rf-ink">
           {member.name}
           {member.isMe ? " (you)" : ""}
         </p>
         {showSub ? (
-          <p className="mt-0.5 flex items-center gap-2.5 text-[12.5px]">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[12.5px]">
             <span className="inline-flex items-center gap-[3px] font-semibold text-rf-streak-ink">
               <Flame className="h-3 w-3 fill-rf-streak text-rf-streak" strokeWidth={0} />
               {member.currentStreak}d

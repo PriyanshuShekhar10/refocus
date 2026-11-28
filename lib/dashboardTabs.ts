@@ -11,7 +11,6 @@ export type DashboardTab =
   | "settings"
   | "friends"
   | "community"
-  | "leaderboard"
   | "matches"
   | "admin"
   /** Someone's profile, opened in place: `?tab=user&u=<username>`. */
@@ -25,7 +24,6 @@ export const DASHBOARD_TABS: readonly DashboardTab[] = [
   "settings",
   "friends",
   "community",
-  "leaderboard",
   "matches",
   "user",
 ];
@@ -37,6 +35,8 @@ export function tabFromParam(
 ): DashboardTab | null {
   if (!value) return null;
   if (value === "admin") return isAdmin ? "admin" : null;
+  // The leaderboard now lives inside Community; old links still land there.
+  if (value === "leaderboard") return "community";
   return (DASHBOARD_TABS as readonly string[]).includes(value) ? (value as DashboardTab) : null;
 }
 
@@ -47,6 +47,16 @@ export function urlForTab(tab: DashboardTab, opts: { username?: string | null } 
     return `/dashboard?tab=user&u=${encodeURIComponent(opts.username)}`;
   }
   return `/dashboard?tab=${tab}`;
+}
+
+/** Views inside the Community section (`?tab=community&view=…`). */
+export type CommunityView = "leaderboard" | "community" | "joined";
+
+export const COMMUNITY_VIEWS: readonly CommunityView[] = ["leaderboard", "community", "joined"];
+
+/** Community section opened on a specific view. */
+export function communityHref(view: CommunityView): string {
+  return `/dashboard?tab=community&view=${view}`;
 }
 
 /** Someone's profile, shown inside the dashboard rather than on its own page. */

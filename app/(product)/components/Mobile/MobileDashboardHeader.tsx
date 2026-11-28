@@ -10,7 +10,9 @@ import { swrKeys } from "@/lib/swr/keys";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { useClientGreeting } from "@/hooks/useClientGreeting";
 import { attendanceLevel } from "@/lib/sessionAttendanceStats";
-import { urlForTab } from "@/lib/dashboardTabs";
+import { communityHref, urlForTab } from "@/lib/dashboardTabs";
+import { Flame } from "lucide-react";
+import { useWeeklyRank } from "../Calendar/LeaderboardMiniCard";
 import type { CalendarEvent, FetchedSession } from "@/types/calendar";
 import { WeekStreak } from "../Calendar/WeekStreak";
 import { MobileNextUpCard } from "./MobileNextUpCard";
@@ -38,7 +40,7 @@ const ATTENDANCE_COLORS = {
   critical: { text: "text-rf-danger", bar: "bg-rf-danger" },
 } as const;
 
-/** Greeting + today's count, plus stacked attendance / streak / next-up cards. */
+/** Greeting + today's count, one attendance · streak · rank summary card, then next up. */
 export function MobileDashboardHeader({
   onOpenNextUp,
   onTestDevices,
@@ -55,6 +57,7 @@ export function MobileDashboardHeader({
   const { greeting, dateLabel } = useClientGreeting();
   const { stats } = useSessionStats();
   const streak = stats?.currentStreak ?? 0;
+  const weekly = useWeeklyRank();
   const [attendance, setAttendance] = useState<{
     percent: number;
     booked: number;
@@ -156,42 +159,90 @@ export function MobileDashboardHeader({
 
       {attendance || stats || nextUp ? (
         <div className="mt-3 flex flex-col gap-3 px-4">
-          {attendance ? (
-            <div className="flex flex-col gap-2.5 rounded-2xl border border-rf-line bg-rf-card p-3.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs font-bold text-rf-ink-mute">Your attendance</span>
-                <span className="text-[11.5px] text-rf-ink-mute">
-                  {attendance.attended} of {attendance.booked} showed up
-                </span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className={`text-2xl font-extrabold leading-none tracking-[-0.03em] tabular-nums ${
-                    ATTENDANCE_COLORS[attendanceLevel(attendance.percent)].text
-                  }`}
-                >
-                  {attendance.percent}%
-                </span>
-                <span className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-rf-line-soft">
-                  <span
-                    className={`absolute inset-y-0 left-0 rounded-full ${
-                      ATTENDANCE_COLORS[attendanceLevel(attendance.percent)].bar
-                    }`}
-                    style={{ width: `${attendance.percent}%` }}
-                  />
-                </span>
-              </div>
-            </div>
-          ) : null}
-
-          {stats ? (
+          {attendance || stats ? (
             <div className="rounded-2xl border border-rf-line bg-rf-card p-3.5">
-              <WeekStreak
-                trend={stats.trend}
-                streak={streak}
-                best={stats.longestStreak}
-                bordered={false}
-              />
+              <div className="grid grid-cols-3">
+                <div className="flex min-w-0 flex-col gap-1.5 pr-3">
+                  <span className="text-[11.5px] font-bold text-rf-ink-mute">Attendance</span>
+                  <span
+                    className={`text-[22px] font-extrabold leading-none tracking-[-0.03em] tabular-nums ${
+                      attendance ? ATTENDANCE_COLORS[attendanceLevel(attendance.percent)].text : "text-rf-ink"
+                    }`}
+                  >
+                    {attendance ? `${attendance.percent}%` : "—"}
+                  </span>
+                  <span className="relative h-1.5 overflow-hidden rounded-full bg-rf-line-soft">
+                    {attendance ? (
+                      <span
+                        className={`absolute inset-y-0 left-0 rounded-full ${
+                          ATTENDANCE_COLORS[attendanceLevel(attendance.percent)].bar
+                        }`}
+                        style={{ width: `${attendance.percent}%` }}
+                      />
+                    ) : null}
+                  </span>
+                  <span className="truncate text-[11px] text-rf-ink-mute">
+                    {attendance ? `${attendance.attended} of ${attendance.booked}` : "No sessions yet"}
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-col gap-1.5 border-l border-rf-line-soft px-3">
+                  <span className="text-[11.5px] font-bold text-rf-ink-mute">Streak</span>
+                  <span className="flex items-center gap-1 text-[22px] font-extrabold leading-none tracking-[-0.03em] text-rf-streak-ink">
+                    <Flame className="h-[18px] w-[18px] text-rf-streak" fill="currentColor" strokeWidth={0} aria-hidden />
+                    {streak}
+                  </span>
+                  <span className="h-1.5" />
+                  <span className="truncate text-[11px] text-rf-ink-mute">
+                    Best {Math.max(stats?.longestStreak ?? 0, streak)} days
+                  </span>
+                </div>
+                <Link
+                  href={communityHref("leaderboard")}
+                  className="flex min-w-0 flex-col gap-1.5 border-l border-rf-line-soft pl-3 text-rf-ink no-underline hover:no-underline"
+                >
+                  <span className="text-[11.5px] font-bold text-rf-ink-mute">Rank · 7d</span>
+                  <span className="text-[22px] font-extrabold leading-none tracking-[-0.03em] tabular-nums">
+                    {weekly.me ? `#${weekly.me.rank}` : "—"}
+                  </span>
+                  <span className="h-1.5" />
+                  <span
+                    className={`truncate text-[11px] font-semibold ${
+                      !weekly.me || weekly.delta === 0
+                        ? "text-rf-ink-mute"
+                        : weekly.delta > 0
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-red-500 dark:text-red-400"
+                    }`}
+                  >
+                    {!weekly.me
+                      ? "Not ranked yet"
+                      : weekly.delta > 0
+                        ? `+${weekly.delta} this week`
+                        : weekly.delta < 0
+                          ? `−${Math.abs(weekly.delta)} this week`
+                          : "Same as last week"}
+                  </span>
+                </Link>
+              </div>
+              <div className="mt-3 flex items-center gap-2.5 border-t border-rf-line-soft pt-3">
+                <div className="flex-1">
+                  {stats ? (
+                    <WeekStreak
+                      trend={stats.trend}
+                      streak={streak}
+                      best={stats.longestStreak}
+                      bordered={false}
+                      compact
+                    />
+                  ) : null}
+                </div>
+                <Link
+                  href={communityHref("leaderboard")}
+                  className="whitespace-nowrap text-xs font-semibold text-rf-plum-ink"
+                >
+                  Leaderboard →
+                </Link>
+              </div>
             </div>
           ) : null}
 

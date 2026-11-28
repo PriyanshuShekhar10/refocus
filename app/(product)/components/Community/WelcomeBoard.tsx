@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import useSWR from "swr";
-import { Loader2, PartyPopper } from "lucide-react";
+import { ArrowRight, Loader2, PartyPopper } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ensureAblyAccess, getAblyClient, safeChannelSubscribe } from "@/lib/ably-client";
 import { welcomeBoardChannel } from "@/lib/realtimeChannels";
@@ -65,6 +65,15 @@ function mentionLabel(a: WelcomeAnnouncement): string {
   if (a.username) return `@${a.username}`;
   return a.displayName;
 }
+
+const TINTS = [
+  "bg-rf-tint-sage",
+  "bg-rf-tint-blush",
+  "bg-rf-tint-butter",
+  "bg-rf-tint-lavender",
+  "bg-rf-tint-clay",
+  "bg-rf-tint-sky",
+] as const;
 
 function initials(name: string): string {
   return name
@@ -194,7 +203,7 @@ export default function WelcomeBoard({
   return (
     <div className={autoHeight ? "flex flex-col" : "flex h-full min-h-0 flex-col"}>
       {!compactHeader ? (
-        <div className="shrink-0 border-b border-border/70 px-4 py-3">
+        <div className="shrink-0 border-b border-rf-line-soft px-[18px] py-3.5">
           <div className="flex items-start gap-2.5">
             <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rf-plum-ink/10 text-rf-plum-ink">
               <PartyPopper className="h-3.5 w-3.5" />
@@ -238,49 +247,48 @@ export default function WelcomeBoard({
           </div>
         ) : (
           <ul>
-            {visible.map((a) => {
+            {visible.map((a, i) => {
               const mention = mentionLabel(a);
               return (
                 <li
                   key={a.id}
-                  className="group flex gap-2.5 rounded-[10px] p-2 transition-colors hover:bg-rf-line-soft"
+                  className="group flex gap-3 rounded-[10px] px-2.5 py-2 transition-colors hover:bg-rf-line-soft"
                 >
-                  <Avatar className="h-[34px] w-[34px] shrink-0">
+                  <Avatar className="h-10 w-10 shrink-0">
                     {a.avatarUrl ? (
                       <AvatarImage src={a.avatarUrl} alt={a.displayName} />
                     ) : null}
-                    <AvatarFallback className="bg-rf-cream-bg text-[11px] font-semibold text-rf-plum-ink">
+                    <AvatarFallback className={`${TINTS[i % TINTS.length]} text-[13px] font-semibold text-rf-ink`}>
                       {initials(a.displayName)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="text-[13.5px] font-semibold text-rf-ink">
-                        Refocus
+                      <span className="text-sm font-bold text-rf-ink">
+                        {a.displayName}
                       </span>
-                      <span className="rounded bg-rf-plum-soft px-[5px] py-px text-[9.5px] font-semibold uppercase tracking-[0.04em] text-rf-plum-ink">
-                        Bot
-                      </span>
-                      <span className="text-[11px] text-rf-ink-mute">
+                      <span className="text-[11.5px] text-rf-ink-mute">
                         {formatWhen(a.createdAt)}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[13.5px] leading-[1.45] text-rf-ink-soft">
-                      Welcome{" "}
-                      {a.username && onPreviewProfile ? (
-                        <button
-                          type="button"
-                          onClick={() => openProfile(a)}
-                          className="font-semibold text-rf-plum-ink hover:underline"
-                        >
-                          {mention}
-                        </button>
-                      ) : (
-                        <span className="font-semibold text-rf-plum-ink">
-                          {mention}
-                        </span>
-                      )}{" "}
-                      to the Refocus community!!
+                    <p className="mt-px flex items-center gap-1.5 text-[13.5px] leading-[1.45] text-rf-ink-soft">
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-rf-online" strokeWidth={2.4} />
+                      <span>
+                        {a.username && onPreviewProfile ? (
+                          <button
+                            type="button"
+                            onClick={() => openProfile(a)}
+                            className="font-semibold text-rf-plum-ink hover:underline"
+                          >
+                            {mention}
+                          </button>
+                        ) : (
+                          <span className="font-semibold text-rf-plum-ink">
+                            {mention}
+                          </span>
+                        )}{" "}
+                        joined the Refocus community
+                      </span>
                     </p>
                   </div>
                 </li>
@@ -293,7 +301,7 @@ export default function WelcomeBoard({
           <button
             type="button"
             onClick={() => void handleSeeMore()}
-            className="w-full px-2 py-1.5 text-left text-xs font-medium text-rf-plum-ink hover:underline"
+            className="w-full px-3.5 pb-2 pt-1 text-left text-xs font-medium text-rf-plum-ink hover:underline"
           >
             See more →
           </button>

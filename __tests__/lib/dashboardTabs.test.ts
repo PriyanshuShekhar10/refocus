@@ -13,6 +13,10 @@ describe("tabFromParam", () => {
     expect(tabFromParam("backlog", { isAdmin: true })).toBeNull();
   });
 
+  it("sends old leaderboard links to Community", () => {
+    expect(tabFromParam("leaderboard", { isAdmin: false })).toBe("community");
+  });
+
   it("only opens admin for admins", () => {
     expect(tabFromParam("admin", { isAdmin: false })).toBeNull();
     expect(tabFromParam("admin", { isAdmin: true })).toBe("admin");
