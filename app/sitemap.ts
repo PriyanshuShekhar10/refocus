@@ -12,11 +12,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
-    {
-      url: `${siteUrl}/career`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
   ];
 }
