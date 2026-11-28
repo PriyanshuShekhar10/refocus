@@ -3,8 +3,6 @@
 import useSWR from "swr";
 import { swrKeys } from "@/lib/swr/keys";
 import { MySessionsView } from "@/app/(product)/sessions/MySessionsView";
-import { RecentSessionPartners } from "@/components/recent-session-partners";
-import { SessionStatsDashboard } from "@/components/session-stats/dashboard";
 import type { PastSession } from "@/app/(product)/sessions/PastSessionsList";
 
 type MySessionsResponse = {
@@ -50,16 +48,11 @@ export default function SessionHistory() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <MySessionsView
-        upcoming={data.upcoming}
-        past={data.past}
-        currentUserId={data.currentUserId}
-        onRefresh={() => void mutate()}
-        showBackLink={false}
-      />
-      <RecentSessionPartners />
-      <SessionStatsDashboard />
-    </div>
+    <MySessionsView
+      upcoming={data.upcoming}
+      past={data.past}
+      currentUserId={data.currentUserId}
+      onRefresh={() => void mutate()}
+    />
   );
 }

@@ -1,74 +1,77 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { SessionsList } from "./SessionsList";
-import { PastSessionsList, type PastSession } from "./PastSessionsList";
+import { useEffect, useMemo, useState } from "react";
+import type { PastSession } from "./PastSessionsList";
+import { UpcomingSessions } from "./UpcomingSessions";
+import { RecentPartners } from "./RecentPartners";
+import {
+  HISTORY_FILTERS,
+  HistoryFilters,
+  SessionHistoryTab,
+  attendanceFor,
+  type HistoryFilter,
+} from "./SessionHistoryTab";
 
-type TabKey = "upcoming" | "past";
+type TabKey = "upcoming" | "history";
 
 interface SessionsTabsProps {
   upcoming: PastSession[];
   past: PastSession[];
   currentUserId: string;
+  /** Show the "Recent partners" list under upcoming sessions. */
+  showPartners?: boolean;
 }
 
-export function SessionsTabs({ upcoming, past, currentUserId }: SessionsTabsProps) {
+export function SessionsTabs({ upcoming, past, currentUserId, showPartners = true }: SessionsTabsProps) {
   const [tab, setTab] = useState<TabKey>("upcoming");
+  const [filter, setFilter] = useState<HistoryFilter>("all");
+  const [toast, setToast] = useState<string | null>(null);
 
-  // Past stats are useful even when the past tab isn't active (to color the
-  // tab counter), so compute once and pass down. We count actually-joined
-  // sessions for the "attended" headline so cancellations don't inflate
-  // the number.
-  const stats = useMemo(() => {
-    let booked = 0;
-    let attended = 0;
-    let completed = 0;
-    let minutes = 0;
-    let withPartner = 0;
-    for (const s of past) {
-      const me = s.participants.find((p) => p.userId === currentUserId);
-      if (!me) continue;
-      const matched = s.participants.length >= 2;
-      // Solo/unmatched sessions cannot be joined — exclude from booked/attendance.
-      if (matched) {
-        booked += 1;
-        if (me.attended) attended += 1;
-        withPartner += 1;
-      }
-      if (me.completed) {
-        completed += 1;
-        minutes += s.durationMin || 0;
-      }
-    }
-    return { booked, attended, completed, minutes, withPartner };
-  }, [past, currentUserId]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  const mine = useMemo(
+    () => past.filter((s) => s.participants.some((p) => p.userId === currentUserId)),
+    [past, currentUserId],
+  );
+
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(HISTORY_FILTERS.map((f) => [f.key, 0])) as Record<HistoryFilter, number>;
+    c.all = mine.length;
+    for (const s of mine) c[attendanceFor(s, currentUserId)] += 1;
+    return c;
+  }, [mine, currentUserId]);
 
   return (
-    <div>
-      <div className="mb-5 flex w-fit items-center gap-1 rounded-full border border-rf-line bg-rf-card p-1">
-        <TabButton
-          active={tab === "upcoming"}
-          onClick={() => setTab("upcoming")}
-          label="Upcoming"
-          count={upcoming.length}
-        />
-        <TabButton
-          active={tab === "past"}
-          onClick={() => setTab("past")}
-          label="History"
-          count={past.length}
-        />
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex gap-0.5 rounded-xl border border-rf-line bg-rf-line-soft p-[3px]">
+          <TabButton active={tab === "upcoming"} onClick={() => setTab("upcoming")} label="Upcoming" count={upcoming.length} />
+          <TabButton active={tab === "history"} onClick={() => setTab("history")} label="History" count={mine.length} />
+        </div>
+        {tab === "history" ? <HistoryFilters value={filter} counts={counts} onChange={setFilter} /> : null}
       </div>
 
       {tab === "upcoming" ? (
-        <SessionsList sessions={upcoming} currentUserId={currentUserId} />
+        <div className="flex flex-col gap-6">
+          <UpcomingSessions sessions={upcoming} currentUserId={currentUserId} onNotify={setToast} />
+          {showPartners ? <RecentPartners past={mine} onNotify={setToast} /> : null}
+        </div>
       ) : (
-        <PastSessionsList
-          sessions={past}
-          currentUserId={currentUserId}
-          stats={stats}
-        />
+        <SessionHistoryTab sessions={mine} currentUserId={currentUserId} filter={filter} />
       )}
+
+      {toast ? (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-[14px] bg-rf-ink px-4 py-2.5 text-[13px] text-rf-card shadow-[0_10px_30px_rgba(0,0,0,.2)]"
+        >
+          {toast}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -89,20 +92,12 @@ function TabButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex h-[34px] items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-colors ${
-        active
-          ? "bg-rf-primary text-rf-on-primary"
-          : "text-rf-ink-soft hover:bg-rf-line-soft"
+      className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[9px] px-4 text-[13px] font-bold transition-colors ${
+        active ? "bg-rf-card text-rf-ink shadow-[0_2px_0_var(--rf-chunk)]" : "text-rf-ink-soft hover:text-rf-ink"
       }`}
     >
-      <span>{label}</span>
-      <span
-        className={`inline-flex min-w-[22px] items-center justify-center rounded-full px-1.5 font-rf-mono text-[11px] ${
-          active ? "bg-white/20 dark:bg-black/15" : "bg-rf-line-soft"
-        }`}
-      >
-        {count}
-      </span>
+      {label}
+      <span className="font-rf-mono text-[11px] text-rf-ink-mute">{count}</span>
     </button>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { Plus } from "lucide-react";
 import { PageRefreshButton } from "@/components/page-refresh";
 import { SessionsTabs } from "./SessionsTabs";
+import { BOOK_SESSION_HREF } from "./UpcomingSessions";
 import type { PastSession } from "./PastSessionsList";
 
 interface MySessionsViewProps {
@@ -11,39 +12,24 @@ interface MySessionsViewProps {
   past: PastSession[];
   currentUserId: string;
   onRefresh?: () => void;
-  /** Hide "Back to Calendar" when already inside the dashboard. */
-  showBackLink?: boolean;
 }
 
-export function MySessionsView({
-  upcoming,
-  past,
-  currentUserId,
-  onRefresh,
-  showBackLink = true,
-}: MySessionsViewProps) {
+export function MySessionsView({ upcoming, past, currentUserId, onRefresh }: MySessionsViewProps) {
   return (
-    <div className="flex flex-col">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4 rounded-[14px] border border-rf-line bg-rf-card p-6">
-        <div>
+    <div className="flex flex-col gap-7">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
           <h1 className="text-[clamp(24px,4vw,32px)] font-semibold leading-[1.05] tracking-[-0.04em] text-rf-ink">
-            My Sessions
+            Sessions
           </h1>
-          <p className="mt-2.5 text-sm text-rf-ink-soft">
-            Upcoming bookings and everything you’ve completed.
-          </p>
+          <p className="text-sm text-rf-ink-soft">Upcoming bookings and everything you’ve completed.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <PageRefreshButton onRefresh={onRefresh} />
-          {showBackLink ? (
-            <Link
-              href="/dashboard"
-              className="rf-btn h-9 px-3.5 text-[13px]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-              Back to Calendar
-            </Link>
-          ) : null}
+        <div className="flex items-center gap-2.5">
+          <PageRefreshButton compact onRefresh={onRefresh} />
+          <Link href={BOOK_SESSION_HREF} className="rf-btn-primary h-10 px-[18px] text-sm no-underline">
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            Book a session
+          </Link>
         </div>
       </header>
 
