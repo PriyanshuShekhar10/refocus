@@ -2,6 +2,9 @@
 import Base from "./Base.astro";
 import Navbar from "../components/Navbar";
 import { APP_URL } from "../lib/config";
+import BlueCta from "../components/site/BlueCta.astro";
+import FaqList from "../components/site/FaqList.astro";
+import SiteFooter from "../components/site/SiteFooter.astro";
 import { breadcrumbJsonLd } from "../lib/seo";
 import "../styles/blog.css";
 
@@ -85,8 +88,11 @@ const updatedLabel = fmt(updated);
 
     <article class="blog-article">
       <header class="blog-header">
-        <a class="blog-back" href={homePath}>&larr; {isId ? "Beranda" : "Home"}</a>
-        {eyebrow && <p class="blog-eyebrow">{eyebrow}</p>}
+        {eyebrow ? (
+          <p class="blog-eyebrow">{eyebrow}</p>
+        ) : (
+          <a class="blog-back" href={homePath}>&larr; {isId ? "Beranda" : "home"}</a>
+        )}
         <h1>{heading}</h1>
         <p class="blog-lede">{lead}</p>
         {
@@ -98,59 +104,42 @@ const updatedLabel = fmt(updated);
 
       <hr class="blog-divider" />
 
-      <div class="blog-prose">
+      <div class="blog-prose blog-prose--guide">
         <slot />
-
-        {
-          faqs.length > 0 && (
-            <section class="lp-faq" aria-label={isId ? "Pertanyaan umum" : "Frequently asked questions"}>
-              <h2>{isId ? "Pertanyaan umum" : "Frequently asked questions"}</h2>
-              {faqs.map((f) => (
-                <div class="lp-faq-item">
-                  <h3>{f.question}</h3>
-                  <p>{f.answer}</p>
-                </div>
-              ))}
-            </section>
-          )
-        }
       </div>
-
-      <aside class="blog-cta">
-        <h3>{ctaTitle}</h3>
-        <p>{ctaText}</p>
-        <a class="blog-cta-btn" href={ctaHref}>{ctaLabel} &rarr;</a>
-      </aside>
     </article>
 
-    <footer class="blog-foot">
-      <span>&copy; {new Date().getFullYear()} Refocus</span>
-      {
-        isId ? (
-          <>
-            <a href={footHome}>Beranda</a>
-            <a href="/id/features">Fitur</a>
-            <a href="/id/pricing">Harga</a>
-            <a href="/id/body-doubling">Body doubling</a>
-            <a href="/id/virtual-coworking">Coworking virtual</a>
-            <a href="/id/focus-room">Ruang fokus</a>
-            <a href="/id/blog">Blog</a>
-          </>
-        ) : (
-          <>
-            <a href="/">Home</a>
-            <a href="/free">Free</a>
-            <a href="/features">Features</a>
-            <a href="/pricing">Pricing</a>
-            <a href="/body-doubling">Body doubling</a>
-            <a href="/virtual-coworking">Virtual coworking</a>
-            <a href="/focus-room">Focus room</a>
-            <a href="/study-partner">Study partner</a>
-            <a href="/study-with-me">Study with me</a>
-            <a href="/blog">Blog</a>
-          </>
-        )
-      }
-    </footer>
+    {
+      faqs.length > 0 && (
+        <section class="site-section">
+          <div class="site-section-inner">
+            <FaqList
+              items={faqs}
+              heading={isId ? "Pertanyaan umum" : "Frequently asked questions"}
+              label={isId ? "Pertanyaan umum" : "Frequently asked questions"}
+            />
+          </div>
+        </section>
+      )
+    }
+
+    <BlueCta title={ctaTitle} text={ctaText} href={ctaHref} label={ctaLabel} />
+
+    {
+      isId ? (
+        <footer class="blog-foot">
+          <span>&copy; {new Date().getFullYear()} Refocus</span>
+          <a href={footHome}>Beranda</a>
+          <a href="/id/features">Fitur</a>
+          <a href="/id/pricing">Harga</a>
+          <a href="/id/body-doubling">Body doubling</a>
+          <a href="/id/virtual-coworking">Coworking virtual</a>
+          <a href="/id/focus-room">Ruang fokus</a>
+          <a href="/id/blog">Blog</a>
+        </footer>
+      ) : (
+        <SiteFooter />
+      )
+    }
   </div>
 </Base>

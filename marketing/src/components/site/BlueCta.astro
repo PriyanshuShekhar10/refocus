@@ -1,0 +1,29 @@
+---
+import MascotMark from "./MascotMark.astro";
+import { APP_URL } from "../../lib/config";
+
+export interface Props {
+  title?: string;
+  text?: string;
+  href?: string;
+  label?: string;
+}
+const {
+  title = "sit down. start the timer. get the thing done.",
+  text,
+  href = `${APP_URL}/auth/sign-up`,
+  label = "start focusing",
+} = Astro.props;
+---
+
+<section class="site-cta">
+  <div class="site-cta-inner">
+    <MascotMark size={120} ring />
+    <h2>{title}</h2>
+    {text && <p class="site-cta-text">{text}</p>}
+    {Astro.slots.has("default") && (
+      <p class="site-cta-more"><slot /></p>
+    )}
+    <a class="site-btn site-btn--white" href={href}>{label}</a>
+  </div>
+</section>

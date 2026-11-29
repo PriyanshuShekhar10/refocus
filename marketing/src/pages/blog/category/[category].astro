@@ -8,8 +8,10 @@ import {
   CATEGORIES,
   CATEGORY_IDS,
   categoryMeta,
-  categoryLabel,
 } from "../../../lib/categories";
+import BlueCta from "../../../components/site/BlueCta.astro";
+import PostGrid from "../../../components/site/PostGrid.astro";
+import SiteFooter from "../../../components/site/SiteFooter.astro";
 import "../../../styles/blog.css";
 
 export const getStaticPaths = (async () => {
@@ -34,13 +36,6 @@ const site = SITE_URL;
 const meta = categoryMeta(category);
 const canonical = `/blog/category/${category}`;
 const title = `${meta.label} — Refocus Blog`;
-
-const fmt = (d: Date) =>
-  new Date(d).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
 
 const collectionJsonLd = {
   "@context": "https://schema.org",
@@ -83,6 +78,7 @@ const breadcrumb = breadcrumbJsonLd([
         <p class="blog-lede">{meta.intro}</p>
 
         <nav class="blog-topics" aria-label="Browse by topic">
+          <a href="/blog">all posts</a>
           {
             CATEGORY_IDS.map((id) => (
               <a
@@ -97,35 +93,10 @@ const breadcrumb = breadcrumbJsonLd([
         </nav>
       </header>
 
-      {
-        posts.length === 0 ? (
-          <p class="blog-empty">No posts in this topic yet — check back soon.</p>
-        ) : (
-          <ul class="blog-list">
-            {posts.map((post) => (
-              <li class="blog-card">
-                <a href={`/blog/${post.id}`}>
-                  <p class="blog-card-meta">
-                    {fmt(post.data.pubDate)}
-                    {" · "}
-                    {categoryLabel(post.data.category)}
-                  </p>
-                  <h2>{post.data.title}</h2>
-                  <p class="blog-card-desc">{post.data.description}</p>
-                  <span class="blog-card-more">Read &rarr;</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
+      <PostGrid posts={posts} />
     </section>
 
-    <footer class="blog-foot">
-      <span>&copy; {new Date().getFullYear()} Refocus</span>
-      <a href="/">Home</a>
-      <a href="/blog">All posts</a>
-      <a href="/rss.xml">RSS</a>
-    </footer>
+    <BlueCta />
+    <SiteFooter />
   </div>
 </Base>

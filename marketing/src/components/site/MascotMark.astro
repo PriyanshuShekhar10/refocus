@@ -1,0 +1,33 @@
+---
+// Static refocus eyes (no JS). The animated version lives in homepage/Mascot.tsx.
+export interface Props {
+  size?: number;
+  ring?: boolean;
+  class?: string;
+}
+const { size = 40, ring = false, class: className } = Astro.props;
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 100 100"
+  aria-hidden="true"
+  class:list={["site-mascot", className]}
+>
+  <rect
+    width="100"
+    height="100"
+    rx="22.5"
+    fill="#2A5FA8"
+    stroke={ring ? "#fff" : "none"}
+    stroke-width={ring ? 5 : 0}
+  />
+  <rect width="100" height="94" rx="22.5" fill="#3B7DD8" />
+  <path d="M18 56A16 16 0 0 1 50 56Z" fill="#fff" />
+  <path d="M50 56A16 16 0 0 1 82 56Z" fill="#fff" />
+  <circle cx="35" cy="49" r="7" fill="#1d1d1f" />
+  <circle cx="65" cy="49" r="7" fill="#1d1d1f" />
+  <circle cx="38" cy="46" r="2.2" fill="#fff" />
+  <circle cx="68" cy="46" r="2.2" fill="#fff" />
+</svg>

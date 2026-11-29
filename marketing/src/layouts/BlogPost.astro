@@ -2,6 +2,9 @@
 import Base from "./Base.astro";
 import Navbar from "../components/Navbar";
 import { APP_URL } from "../lib/config";
+import BlueCta from "../components/site/BlueCta.astro";
+import MascotMark from "../components/site/MascotMark.astro";
+import SiteFooter from "../components/site/SiteFooter.astro";
 import { categoryLabel as labelFor, categoryMeta } from "../lib/categories";
 import "../styles/blog.css";
 
@@ -64,16 +67,21 @@ const pillar = categoryMeta(category).pillar;
   <div class="blog">
     <Navbar client:load />
 
-    <article class="blog-article">
+    <article class="blog-article blog-article--post">
       <header class="blog-header">
-        <a class="blog-back" href="/blog">&larr; All posts</a>
+        <a class="blog-back" href="/blog">&larr; all posts</a>
+        <div class="blog-post-kicker">
+          <a class="blog-pill" href={`/blog/category/${category}`}>{categoryLabel}</a>
+          <span>{minutes} min read</span>
+        </div>
         <h1>{title}</h1>
-        <p class="blog-meta">
-          By {author} &middot;
-          <time datetime={isoDate}>{fmtDate(pubDate)}</time>
-          &middot; {minutes} min read &middot;
-          <a href={`/blog/category/${category}`}>{categoryLabel}</a>
-        </p>
+        <div class="blog-byline">
+          <MascotMark size={40} />
+          <div class="blog-byline-text">
+            <span class="blog-byline-name">{author}</span>
+            <time class="blog-byline-date" datetime={isoDate}>{fmtDate(pubDate)}</time>
+          </div>
+        </div>
         {
           tags.length > 0 && (
             <ul class="blog-tags">
@@ -102,34 +110,25 @@ const pillar = categoryMeta(category).pillar;
       <div class="blog-prose">
         <slot />
       </div>
-
-      <aside class="blog-cta">
-        <h3>Prefer quiet company while you work?</h3>
-        <p>
-          Some people focus better with another person in the room — even
-          silently. If that sounds useful, you can try a timed co-working
-          session on Refocus; otherwise, stick with whatever system in this
-          article already works for you.
-        </p>
-        <p class="blog-cta-more">
-          New to the idea? Read our guide to <a href={pillar.path}>{pillar.label}</a>.
-        </p>
-        <a class="blog-cta-btn" href={`${APP_URL}/auth/sign-up`}>
-          See how sessions work &rarr;
-        </a>
-      </aside>
     </article>
 
     {
       related.length > 0 && (
-        <section class="blog-related" aria-label="Related posts">
-          <h2>Keep reading</h2>
+        <section class="blog-related" aria-labelledby="keep-reading">
+          <p class="blog-eyebrow" id="keep-reading">Keep reading</p>
           <ul class="blog-related-list">
             {related.map((r) => (
               <li>
                 <a href={`/blog/${r.slug}`}>
-                  <h3>{r.title}</h3>
-                  <span class="blog-related-cat">{labelFor(r.category)}</span>
+                  <div class="blog-related-text">
+                    <h3>{r.title}</h3>
+                    <span class="blog-related-cat">{labelFor(r.category)}</span>
+                  </div>
+                  <span class="blog-related-arrow" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
                 </a>
               </li>
             ))}
@@ -138,12 +137,15 @@ const pillar = categoryMeta(category).pillar;
       )
     }
 
-    <footer class="blog-foot">
-      <span>&copy; {new Date().getFullYear()} Refocus</span>
-      <a href="/">Home</a>
-      <a href="/blog">Blog</a>
-      <a href="/about">About</a>
-      <a href="/rss.xml">RSS</a>
-    </footer>
+    <BlueCta
+      title="Prefer quiet company while you work?"
+      text="Some people focus better with another person in the room — even silently. If that sounds useful, you can try a timed co-working session on Refocus; otherwise, stick with whatever system in this article already works for you."
+      href={`${APP_URL}/auth/sign-up`}
+      label="See how sessions work"
+    >
+      New to the idea? Read our guide to <a href={pillar.path}>{pillar.label}</a>.
+    </BlueCta>
+
+    <SiteFooter />
   </div>
 </Base>

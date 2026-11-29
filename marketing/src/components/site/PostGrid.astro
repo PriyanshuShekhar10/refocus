@@ -1,0 +1,79 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { categoryLabel } from "../../lib/categories";
+
+export interface Props {
+  posts: CollectionEntry<"blog">[];
+  /** Show the first post as the large "Latest" card. */
+  featured?: boolean;
+  emptyTitle?: string;
+  emptyText?: string;
+}
+const {
+  posts,
+  featured = true,
+  emptyTitle = "no posts in this topic yet",
+  emptyText = "check back soon — new posts go up every day.",
+} = Astro.props;
+
+const fmt = (d: Date) =>
+  new Date(d).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+const [first, ...others] = posts;
+const lead = featured ? first : undefined;
+const rest = featured ? others : posts;
+---
+
+{
+  posts.length === 0 ? (
+    <div class="blog-empty">
+      <p class="blog-empty-title">{emptyTitle}</p>
+      <p>{emptyText}</p>
+    </div>
+  ) : (
+    <>
+      {lead && (
+        <a class="blog-featured" href={`/blog/${lead.id}`}>
+          <div class="blog-card-meta">
+            <span class="blog-pill blog-pill--solid">Latest</span>
+            <span class="blog-pill">{categoryLabel(lead.data.category)}</span>
+            <time datetime={new Date(lead.data.pubDate).toISOString()}>
+              {fmt(lead.data.pubDate)}
+            </time>
+          </div>
+          <h2>{lead.data.title}</h2>
+          <p class="blog-card-desc">{lead.data.description}</p>
+          <span class="blog-card-more">
+            read
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+        </a>
+      )}
+      {rest.length > 0 && (
+        <ul class="blog-list">
+          {rest.map((post) => (
+            <li class="blog-card">
+              <a href={`/blog/${post.id}`}>
+                <div class="blog-card-meta">
+                  <span class="blog-pill">{categoryLabel(post.data.category)}</span>
+                  <time datetime={new Date(post.data.pubDate).toISOString()}>
+                    {fmt(post.data.pubDate)}
+                  </time>
+                </div>
+                <h3>{post.data.title}</h3>
+                <p class="blog-card-desc">{post.data.description}</p>
+                <span class="blog-card-more">read &rarr;</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}

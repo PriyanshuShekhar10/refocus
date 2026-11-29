@@ -1,0 +1,72 @@
+---
+// Blue site footer, same links and look as the homepage Footer.tsx.
+import MascotMark from "./MascotMark.astro";
+import { url } from "../../lib/config";
+
+const cols = [
+  {
+    head: "product",
+    links: [
+      ["features", "/features"],
+      ["free", "/free"],
+      ["pricing", "/pricing"],
+      ["log in", url("/auth/login")],
+      ["sign up", url("/auth/sign-up")],
+    ],
+  },
+  {
+    head: "resources",
+    links: [
+      ["blog", "/blog"],
+      ["body doubling", "/body-doubling"],
+      ["virtual coworking", "/virtual-coworking"],
+      ["focus room", "/focus-room"],
+      ["study partner", "/study-partner"],
+      ["study with me", "/study-with-me"],
+      ["developers", "/developers"],
+    ],
+  },
+  {
+    head: "compare",
+    links: [
+      ["vs focusmate", "/focusmate-alternative"],
+      ["vs cofocus", "/cofocus-alternative"],
+      ["vs studystream", "/studystream-alternative"],
+    ],
+  },
+  {
+    head: "company",
+    links: [
+      ["about", "/about"],
+      ["contact", "/contact"],
+      ["help and support", "/support"],
+      ["privacy", "/privacy"],
+      ["terms", "/terms"],
+      ["community guidelines", "/community-guidelines"],
+      ["delete account", "/delete-account"],
+    ],
+  },
+];
+---
+
+<footer class="site-foot">
+  <div class="site-foot-inner">
+    <a href="/" aria-label="Refocus home" class="site-foot-brand">
+      <MascotMark size={48} ring />
+      <span>refocus</span>
+    </a>
+    <div class="site-foot-grid">
+      {
+        cols.map((c) => (
+          <div class="site-foot-col">
+            <span class="site-foot-head">{c.head}</span>
+            {c.links.map(([label, href]) => (
+              <a href={href}>{label}</a>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+    <div class="site-foot-meta">v0.4.2 · made for deep work</div>
+  </div>
+</footer>

@@ -1,0 +1,39 @@
+---
+// Accordion FAQ in the homepage style. Uses <details> so it works without JS
+// and keeps every answer in the HTML for crawlers (FAQPage JSON-LD is emitted
+// by the page).
+export interface Props {
+  items: { question: string; answer: string }[];
+  eyebrow?: string;
+  heading?: string;
+  label?: string;
+}
+const {
+  items,
+  eyebrow = "faq",
+  heading = "Frequently asked questions",
+  label = "Frequently asked questions",
+} = Astro.props;
+---
+
+<section class="site-faq" aria-label={label}>
+  <div class="site-faq-head">
+    <p class="blog-eyebrow">{eyebrow}</p>
+    <h2>{heading}</h2>
+  </div>
+  <ul class="site-faq-list">
+    {
+      items.map((f) => (
+        <li>
+          <details class="site-faq-item">
+            <summary>
+              <span>{f.question}</span>
+              <span class="site-faq-icon" aria-hidden="true" />
+            </summary>
+            <p>{f.answer}</p>
+          </details>
+        </li>
+      ))
+    }
+  </ul>
+</section>

@@ -7,22 +7,38 @@ function cn(...classes: (string | false | null | undefined)[]) {
 }
 
 const navItems = [
-  { name: "Sessions", link: "/#sessions" },
-  { name: "Features", link: "/features" },
-  { name: "Free", link: "/free" },
-  { name: "Pricing", link: "/pricing" },
-  { name: "FAQ", link: "/#faq" },
+  { name: "features", link: "/features" },
+  { name: "free", link: "/free" },
+  { name: "pricing", link: "/pricing" },
+  { name: "blog", link: "/blog" },
+  { name: "about", link: "/about" },
 ];
 
+function isActive(link: string, path: string) {
+  return path === link || path.startsWith(`${link}/`);
+}
+
+function LogoMark() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true" className={styles.logoMark}>
+      <rect width="100" height="100" rx="22.5" fill="#2A5FA8" />
+      <rect width="100" height="94" rx="22.5" fill="#3B7DD8" />
+      <path d="M18 56A16 16 0 0 1 50 56Z" fill="#fff" />
+      <path d="M50 56A16 16 0 0 1 82 56Z" fill="#fff" />
+      <circle cx="35" cy="49" r="7" fill="#1d1d1f" />
+      <circle cx="65" cy="49" r="7" fill="#1d1d1f" />
+      <circle cx="38" cy="46" r="2.2" fill="#fff" />
+      <circle cx="68" cy="46" r="2.2" fill="#fff" />
+    </svg>
+  );
+}
+
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [path, setPath] = useState("");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    setPath(window.location.pathname.replace(/\/$/, "") || "/");
   }, []);
 
   useEffect(() => {
@@ -40,34 +56,40 @@ export default function Navbar() {
 
   const close = () => setMenuOpen(false);
 
+  const links = (className: string) =>
+    navItems.map((item) => {
+      const on = isActive(item.link, path);
+      return (
+        <a
+          key={item.name}
+          href={item.link}
+          className={cn(className, on && styles.active)}
+          aria-current={on ? "page" : undefined}
+          onClick={close}
+        >
+          {item.name}
+        </a>
+      );
+    });
+
   return (
-    <header className={cn(styles.header, scrolled && styles.scrolled)}>
+    <header className={styles.header}>
       <div className={styles.inner}>
-        <a href="/" className={styles.logo} onClick={close}>
-          <img
-            src="/logo.svg"
-            alt="Refocus"
-            width={182}
-            height={52}
-            decoding="async"
-            fetchPriority="low"
-          />
+        <a href="/" className={styles.logo} onClick={close} aria-label="Refocus home">
+          <LogoMark />
+          <span>refocus</span>
         </a>
 
         <nav className={styles.links} aria-label="Primary">
-          {navItems.map((item) => (
-            <a key={item.name} href={item.link}>
-              {item.name}
-            </a>
-          ))}
+          {links(styles.link)}
         </nav>
 
         <div className={styles.auth}>
           <a href={url("/auth/login")} className={styles.signIn}>
-            Sign in
+            sign in
           </a>
           <a href={url("/auth/sign-up")} className={styles.signUp}>
-            Sign up
+            sign up
           </a>
         </div>
 
@@ -84,18 +106,14 @@ export default function Navbar() {
 
       <div className={cn(styles.mobile, menuOpen && styles.mobileOpen)}>
         <nav className={styles.mobileLinks} aria-label="Mobile">
-          {navItems.map((item) => (
-            <a key={item.name} href={item.link} onClick={close}>
-              {item.name}
-            </a>
-          ))}
+          {links(styles.mobileLink)}
         </nav>
         <div className={styles.mobileAuth}>
-          <a href={url("/auth/login")} className={styles.signIn} onClick={close}>
-            Sign in
+          <a href={url("/auth/login")} className={styles.mobileSignIn} onClick={close}>
+            sign in
           </a>
           <a href={url("/auth/sign-up")} className={styles.signUp} onClick={close}>
-            Sign up
+            sign up
           </a>
         </div>
       </div>

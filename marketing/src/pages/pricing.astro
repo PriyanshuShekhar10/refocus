@@ -1,6 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import Navbar from "../components/Navbar";
+import BlueCta from "../components/site/BlueCta.astro";
+import FaqList from "../components/site/FaqList.astro";
+import SiteFooter from "../components/site/SiteFooter.astro";
 import { APP_URL } from "../lib/config";
 import {
   SITE_URL,
@@ -150,39 +153,53 @@ const updatedLabel = new Date(UPDATED).toLocaleDateString("en-US", {
   <div class="blog">
     <Navbar client:load />
 
-    <article class="blog-article">
-      <header class="blog-header">
-        <a class="blog-back" href="/">&larr; Home</a>
+    <section class="pricing-hero" aria-labelledby="pricing-title">
+      <div class="pricing-hero-inner">
         <p class="blog-eyebrow">Pricing</p>
-        <h1>Free. No credit card. No session cap.</h1>
+        <h1 id="pricing-title">Free. No credit card. No session cap.</h1>
         <p class="blog-lede">
           Join focus sessions and get matched with a partner at $0. No card, no
           weekly cap during this free period — just sit down and start. Short
           summary: <a href="/free">refocus.co.in/free</a>.
         </p>
-        <p class="blog-meta">Last updated {updatedLabel}</p>
-      </header>
 
-      <hr class="blog-divider" />
-
-      <div class="pricing-grid pricing-grid--single">
-        <section class="pricing-tier pricing-tier--free" aria-labelledby="tier-free">
-          <h2 id="tier-free">Free</h2>
-          <p class="pricing-price">
-            <span class="pricing-amount">$0</span>
-            <span class="pricing-period">free period</span>
-          </p>
-          <p class="pricing-note">No credit card · No weekly session cap</p>
-          <ul class="pricing-features">
-            {freeFeatures.map((f) => <li>{f}</li>)}
-          </ul>
-          <a class="blog-cta-btn" href={signUp}>Start free &rarr;</a>
-        </section>
+        <div class="pricing-card-wrap">
+          <span class="pricing-sticky">free for early members</span>
+          <section class="pricing-tier pricing-tier--free" aria-labelledby="tier-free">
+            <div class="pricing-tier-head">
+              <h2 id="tier-free">Free</h2>
+              <span class="blog-pill blog-pill--solid">free period</span>
+            </div>
+            <p class="pricing-price">
+              <span class="pricing-amount">$0</span>
+            </p>
+            <p class="pricing-note">No credit card · No weekly session cap</p>
+            <ul class="pricing-features">
+              {
+                freeFeatures.map((f) => (
+                  <li>
+                    <span class="pricing-check" aria-hidden="true">✓</span>
+                    <span>{f}</span>
+                  </li>
+                ))
+              }
+            </ul>
+            <a class="site-btn" href={signUp}>
+              Start free
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          </section>
+        </div>
+        <p class="pricing-updated">Last updated {updatedLabel}</p>
       </div>
+    </section>
 
-      <div class="blog-prose">
-        <h2>What you get for free</h2>
-        <p>
+    <section class="site-section site-section--rule">
+      <div class="site-section-inner site-section-inner--wide">
+        <h2 class="site-title">What you get for free</h2>
+        <p class="site-sub">
           Refocus is built as a quiet <a href="/focus-room">online focus room</a>:
           you pick a length, get matched with a partner, share what you are
           working on, and work side by side with a synced timer. Full product
@@ -190,92 +207,83 @@ const updatedLabel = new Date(UPDATED).toLocaleDateString("en-US", {
           the plain list of what the free period includes. Campaign page:
           <a href="/free">/free</a>.
         </p>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Included</th>
-              <th scope="col">Detail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              includedRows.map((row) => (
-                <tr>
-                  <th scope="row">{row.item}</th>
-                  <td>{row.detail}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-
-        <h2>Who this is for</h2>
-        <p>
-          Pricing is simple because the product is simple: one person, one
-          partner, one timer. People use it for different reasons.
-        </p>
-        {
-          whoFor.map((block) => (
-            <>
-              <h3>{block.title}</h3>
-              <p set:html={block.body} />
-            </>
-          ))
-        }
-
-        <h2>What you are not paying for</h2>
-        <p>
-          There is no group lobby tax, no forced video call etiquette, and no
-          credit card “hold” to try a session. You are not buying a meeting
-          tool — you are getting a container for deep work. If you are comparing
-          tools, start with our <a href="/focusmate-alternative">Focusmate
-          alternative</a> write-up or the broader
-          <a href="/virtual-coworking">virtual coworking</a> guide.
-        </p>
-
-        <h2>How a free session works</h2>
-        <ol>
-          <li>Create an account — no card.</li>
-          <li>Choose 25, 50, or 75 minutes.</li>
-          <li>Get matched with a partner (or invite a friend).</li>
-          <li>Share your goal, work quietly, check in when the timer ends.</li>
-        </ol>
-        <p>
-          That ritual is the product. Everything else on
-          <a href="/features">features</a> supports it.
-        </p>
-
-        <section class="lp-faq" aria-label="Frequently asked questions">
-          <h2>Frequently asked questions</h2>
+        <div class="site-card-grid">
           {
-            faqs.map((f) => (
-              <div class="lp-faq-item">
-                <h3>{f.question}</h3>
-                <p>{f.answer}</p>
+            includedRows.map((row) => (
+              <div class="site-card">
+                <h3 class="site-card-title">{row.item}</h3>
+                <p class="site-card-text">{row.detail}</p>
               </div>
             ))
           }
-        </section>
+        </div>
       </div>
+    </section>
 
-      <aside class="blog-cta">
-        <h3>Ready when you are</h3>
-        <p>
-          Pick a session length, get matched, and work side by side. Free right
-          now — no card, no session cap.
+    <section class="site-section site-section--rule">
+      <div class="site-section-inner site-section-inner--wide">
+        <h2 class="site-kicker">Who this is for</h2>
+        <p class="site-sub">
+          Pricing is simple because the product is simple: one person, one
+          partner, one timer. People use it for different reasons.
         </p>
-        <a class="blog-cta-btn" href={signUp}>Start a free session &rarr;</a>
-      </aside>
-    </article>
+        <div class="site-card-grid site-card-grid--who">
+          {
+            whoFor.map((block, i) => (
+              <div class="site-card site-card--who">
+                <span class="site-num" aria-hidden="true">{i + 1}</span>
+                <h3>{block.title}</h3>
+                <p class="site-card-text" set:html={block.body} />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
 
-    <footer class="blog-foot">
-      <span>&copy; {new Date().getFullYear()} Refocus</span>
-      <a href="/">Home</a>
-      <a href="/free">Free</a>
-      <a href="/features">Features</a>
-      <a href="/pricing">Pricing</a>
-      <a href="/blog">Blog</a>
-      <a href="/about">About</a>
-    </footer>
+    <section class="site-section site-section--rule">
+      <div class="site-section-inner">
+        <h2 class="site-title">What you are not paying for</h2>
+        <div class="blog-prose">
+          <p>
+            There is no group lobby tax, no forced video call etiquette, and no
+            credit card “hold” to try a session. You are not buying a meeting
+            tool — you are getting a container for deep work. If you are
+            comparing tools, start with our
+            <a href="/focusmate-alternative">Focusmate alternative</a> write-up
+            or the broader <a href="/virtual-coworking">virtual coworking</a> guide.
+          </p>
+        </div>
+
+        <h2 class="site-title site-title--spaced">How a free session works</h2>
+        <div class="blog-prose">
+          <ol class="blog-steps">
+            <li>Create an account — no card.</li>
+            <li>Choose 25, 50, or 75 minutes.</li>
+            <li>Get matched with a partner (or invite a friend).</li>
+            <li>Share your goal, work quietly, check in when the timer ends.</li>
+          </ol>
+          <p>
+            That ritual is the product. Everything else on
+            <a href="/features">features</a> supports it.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="site-section site-section--rule">
+      <div class="site-section-inner">
+        <FaqList items={faqs} />
+      </div>
+    </section>
+
+    <BlueCta
+      title="Ready when you are"
+      text="Pick a session length, get matched, and work side by side. Free right now — no card, no session cap."
+      href={signUp}
+      label="Start a free session"
+    />
+
+    <SiteFooter />
   </div>
 </Base>
