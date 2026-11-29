@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
 import { getDb } from "@/lib/mongodb";
-import { authOptions } from "@/lib/auth";
-import { isUserAdmin } from "@/lib/admin";
 import { isEmailVerified } from "@/lib/emailVerification";
 import { resolveAvatarUrl } from "@/lib/userAvatar";
 import { resolvePublicAttendanceForUser } from "@/lib/sessionAttendanceQuery";
 
-/** GET /api/profile/:username — public profile data (admins can view private profiles) */
+/** GET /api/profile/:username — public profile data */
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ username: string }> }
@@ -39,24 +36,12 @@ export async function GET(
         emailVerified: 1,
         publicAttendance: 1,
         publicAttendanceAt: 1,
-        "preferences.publicProfile": 1,
       },
     }
   );
 
   if (!user) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
-  }
-
-  const isPrivate = user.preferences?.publicProfile === false;
-  let adminView = false;
-  if (isPrivate) {
-    const session = await getServerSession(authOptions);
-    const viewerId = (session?.user as { id?: string } | undefined)?.id;
-    if (!(await isUserAdmin(viewerId))) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-    adminView = true;
   }
 
   const attendance = await resolvePublicAttendanceForUser(
@@ -85,6 +70,5 @@ export async function GET(
       emailVerified: isEmailVerified(user.emailVerified),
       attendance,
     },
-    ...(adminView ? { adminView: true, privateProfile: true } : {}),
   });
 }

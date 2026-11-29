@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import Image from "next/image";
-import { Shell, designStyles } from "@/components/design";
-import { Logo } from "@/assets/exports";
+import { Shell } from "@/components/design";
+import { RefocusLogo } from "@/components/brand/RefocusLogo";
 
 type AuthShellProps = {
   children: ReactNode;
@@ -10,74 +9,30 @@ type AuthShellProps = {
   headerLink?: { label: string; href: string };
 };
 
-/** Shared chrome for all /auth/* pages: brand top-left, optional link top-right,
- *  centered card, quiet footer. Matches the homepage design tokens. */
+/** Shared chrome for all /auth/* pages: logo top-left, optional link top-right,
+ *  the page content in a centered card, quiet footer. Uses the app's look. */
 export function AuthShell({ children, headerLink }: AuthShellProps) {
   return (
-    <Shell>
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        <header
-          className={designStyles.wrap}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            height: 72,
-            paddingTop: 0,
-            paddingBottom: 0,
-          }}
-        >
-          <Link href="/" className={designStyles.brand}>
-            <Image
-              src={Logo}
-              alt="Refocus"
-              className="h-7 w-auto dark:invert dark:brightness-0"
-              priority
-            />
+    <Shell tone="rf">
+      <div className="flex min-h-dvh flex-col">
+        <header className="mx-auto flex h-[72px] w-full max-w-[1080px] items-center justify-between px-4 sm:px-6">
+          <Link href="/" aria-label="Refocus home" className="no-underline">
+            <RefocusLogo size={36} title="" />
           </Link>
           {headerLink && (
-            <Link
-              href={headerLink.href}
-              className={`${designStyles.btn} ${designStyles.btnQuiet}`}
-            >
+            <Link href={headerLink.href} className="rf-btn h-9 px-4 text-[13px] no-underline hover:no-underline">
               {headerLink.label}
             </Link>
           )}
         </header>
 
-        <main
-          style={{
-            flex: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "32px 0 64px",
-          }}
-        >
-          <div
-            className={designStyles.wrapTight}
-            style={{ width: "100%", maxWidth: 440 }}
-          >
+        <main className="flex flex-1 items-center justify-center px-4 pb-16 pt-6 sm:px-6">
+          <div className="w-full max-w-[460px] rounded-[22px] border-2 border-b-4 border-rf-chunk bg-rf-card px-5 py-7 sm:px-8 sm:py-9">
             {children}
           </div>
         </main>
 
-        <footer
-          className={designStyles.wrap}
-          style={{
-            paddingTop: 16,
-            paddingBottom: 24,
-            fontSize: 12,
-            color: "var(--ink-mute)",
-            textAlign: "center",
-          }}
-        >
+        <footer className="px-4 pb-6 pt-4 text-center text-xs text-rf-ink-mute">
           © {new Date().getFullYear()} Refocus · made for deep work
         </footer>
       </div>

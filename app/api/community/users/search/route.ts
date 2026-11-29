@@ -18,19 +18,15 @@ type SearchUser = {
   name?: string | null;
   avatar_url?: string | null;
   image?: string | null;
-  preferences?: { publicProfile?: boolean } | null;
 };
 
 function isVisibleToSearcher(
   user: SearchUser,
   userId: string,
-  friendIds: Set<string>,
   blocked: Set<string>,
 ): boolean {
   const id = String(user._id);
-  if (id === userId || blocked.has(id)) return false;
-  if (friendIds.has(id)) return true;
-  return user.preferences?.publicProfile !== false;
+  return id !== userId && !blocked.has(id);
 }
 
 function buildSearchFilter(q: string): Record<string, unknown> {
@@ -80,33 +76,6 @@ export async function GET(req: NextRequest) {
   const db = await getDb();
   const blocked = await getBlockedUserIds(userId);
 
-  type FriendAgg = { _id: string };
-  const friends = (await db
-    .collection("friend_requests")
-    .aggregate([
-      {
-        $match: {
-          status: "accepted",
-          $or: [{ from_user_id: userId }, { to_user_id: userId }],
-        },
-      },
-      {
-        $project: {
-          friendId: {
-            $cond: {
-              if: { $eq: ["$from_user_id", userId] },
-              then: "$to_user_id",
-              else: "$from_user_id",
-            },
-          },
-        },
-      },
-      { $group: { _id: "$friendId" } },
-    ])
-    .toArray()) as FriendAgg[];
-
-  const friendIds = new Set(friends.map((f) => String(f._id)));
-
   const candidates = (await db
     .collection("users")
     .find({
@@ -120,13 +89,12 @@ export async function GET(req: NextRequest) {
       name: 1,
       avatar_url: 1,
       image: 1,
-      preferences: 1,
     })
     .limit(exact ? 10 : 40)
     .toArray()) as SearchUser[];
 
   const users = candidates
-    .filter((user) => isVisibleToSearcher(user, userId, friendIds, blocked))
+    .filter((user) => isVisibleToSearcher(user, userId, blocked))
     .filter((user) => (exact ? matchesExactLabel(user, q) : true))
     .slice(0, limit)
     .map((user) => ({

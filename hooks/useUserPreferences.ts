@@ -11,7 +11,6 @@ import {
 export type UserPreferences = {
   defaultSessionLength: 25 | 50 | 75;
   focusModeDefault: boolean;
-  publicProfile: boolean;
   allowFriendRequests: boolean;
   showInGlobalChat: boolean;
   showFullLastNames: boolean;
@@ -32,7 +31,6 @@ export type UserPreferences = {
 export const DEFAULT_PREFERENCES: UserPreferences = {
   defaultSessionLength: 50,
   focusModeDefault: true,
-  publicProfile: true,
   allowFriendRequests: true,
   showInGlobalChat: true,
   showFullLastNames: false,

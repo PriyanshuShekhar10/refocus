@@ -1,8 +1,7 @@
 import Link from "next/link";
-import Image from "next/image";
 import type { Metadata } from "next";
 import { Shell, designStyles } from "@/components/design";
-import { Logo } from "@/assets/exports";
+import { RefocusLogo } from "@/components/brand/RefocusLogo";
 import { LandingLightLock } from "@/components/landing-light-lock";
 import Navbar from "@/components/navbar/navbar";
 import { getSiteUrl } from "@/lib/site";
@@ -113,7 +112,7 @@ export default function CareerPage() {
 
   return (
     <LandingLightLock>
-      <Shell>
+      <Shell tone="rf">
         <Navbar marketingHome />
 
       <main
@@ -330,11 +329,7 @@ export default function CareerPage() {
         <footer className={designStyles.footer}>
           <div className={`${designStyles.wrap} ${designStyles.footInner}`}>
             <Link href="/" className={designStyles.brand}>
-              <Image
-                src={Logo}
-                alt="Refocus"
-                className="h-7 w-auto dark:invert dark:brightness-0"
-              />
+              <RefocusLogo size={32} />
             </Link>
             <div style={{ display: "flex", gap: 28 }}>
               <Link href="/">Home</Link>

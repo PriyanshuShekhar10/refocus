@@ -75,3 +75,33 @@ export async function POST(
 
   return NextResponse.json({ ok: true });
 }
+
+// DELETE /api/friends/requests/:id: the sender withdraws a pending request.
+export async function DELETE(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = await getServerSession(authOptions);
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const rl = await checkRateLimit(userId, "api");
+  if (!rl.success) return rateLimitedResponse(rl);
+
+  const { id } = await params;
+  if (!ObjectId.isValid(id)) {
+    return NextResponse.json({ error: "Invalid request id" }, { status: 400 });
+  }
+
+  const db = await getDb();
+  const result = await db.collection("friend_requests").deleteOne({
+    _id: new ObjectId(id),
+    from_user_id: userId,
+    status: "pending",
+  });
+  if (result.deletedCount === 0) {
+    return NextResponse.json({ error: "Request not found" }, { status: 404 });
+  }
+  return NextResponse.json({ ok: true });
+}

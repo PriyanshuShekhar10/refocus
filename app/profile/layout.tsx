@@ -1,7 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { Shell, designStyles, MinimalNav } from "@/components/design";
-import { Logo } from "@/assets/exports";
+import { RefocusLogo } from "@/components/brand/RefocusLogo";
 
 export default function ProfileLayout({
   children,
@@ -27,11 +26,7 @@ export default function ProfileLayout({
       <footer className={designStyles.footer} style={{ marginTop: 24 }}>
         <div className={`${designStyles.wrap} ${designStyles.footInner}`}>
           <Link href="/" className={designStyles.brand}>
-            <Image
-              src={Logo}
-              alt="Refocus"
-              className="h-7 w-auto dark:invert dark:brightness-0"
-            />
+            <RefocusLogo size={32} />
           </Link>
           <div className={designStyles.footMeta}>made for deep work</div>
         </div>

@@ -773,3 +773,157 @@
 :global(.rf-section) .segmentedBtnActive {
   box-shadow: 0 2px 0 var(--rf-chunk);
 }
+
+/* ───────────────────────────────────────────────────────────────
+   App look (<Shell tone="rf">): the same building blocks restyled
+   with the product's --rf-* tokens: warm background, brand blue,
+   chunky bordered cards/buttons, bold headings. Follows light/dark
+   through the tokens.
+   ─────────────────────────────────────────────────────────────── */
+.shell.shellRf,
+:global(.dark) .shell.shellRf {
+  /* --bg doubles as text colour on ink buttons, so it stays a real colour. */
+  --bg: var(--rf-bg);
+  --ink: var(--rf-ink);
+  --ink-soft: var(--rf-ink-soft);
+  --ink-mute: var(--rf-ink-mute);
+  --line: var(--rf-chunk);
+  --line-soft: var(--rf-line-soft);
+  --card: var(--rf-card);
+  --accent: var(--rf-primary);
+  --accent-ink: var(--rf-on-primary);
+  --accent-soft: var(--rf-plum-soft);
+  --danger: var(--rf-danger);
+  --danger-soft: var(--rf-danger-soft);
+  --success: var(--rf-success);
+  --success-soft: var(--rf-success-soft);
+  --display-weight: 800;
+  --display-tracking: -0.025em;
+}
+
+.shellRf .btn {
+  font-weight: 700;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, box-shadow 0.08s ease;
+}
+.shellRf .btnPrimary {
+  background: var(--rf-primary);
+  color: #fff;
+  font-weight: 800;
+  border: 0;
+  box-shadow: 0 3px 0 var(--rf-primary-shadow);
+}
+.shellRf .btnPrimary:hover:not(:disabled) {
+  background: var(--rf-primary-hover);
+}
+.shellRf .btnPrimary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.shellRf .btnGhost,
+.shellRf .btnDanger {
+  background: var(--rf-card);
+  border: 2px solid var(--rf-chunk);
+  border-bottom-width: 4px;
+}
+.shellRf .btnGhost {
+  color: var(--rf-ink-soft);
+}
+.shellRf .btnGhost:hover:not(:disabled) {
+  background: var(--rf-chunk-hover);
+  border-color: var(--rf-chunk);
+}
+.shellRf .btnGhost:active:not(:disabled),
+.shellRf .btnDanger:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+.shellRf .btnQuiet {
+  font-weight: 700;
+}
+
+.shellRf .fieldLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--rf-ink-soft);
+}
+.shellRf .input,
+.shellRf .textarea {
+  border: 2px solid var(--rf-chunk);
+  border-radius: 14px;
+  background: var(--rf-card);
+}
+.shellRf .input:focus,
+.shellRf .textarea:focus {
+  border-color: var(--rf-primary);
+  background: var(--rf-card);
+  box-shadow: 0 0 0 3px var(--rf-plum-soft);
+}
+
+.shellRf .card {
+  border: 2px solid var(--rf-chunk);
+  border-bottom-width: 4px;
+  border-radius: 18px;
+}
+.shellRf .cardTitle,
+.shellRf .sectionTitle {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.shellRf .eyebrow {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--rf-primary);
+}
+.shellRf .eyebrow::before {
+  display: none;
+}
+
+.shellRf .link {
+  color: var(--rf-primary);
+  font-weight: 700;
+  border-bottom-color: transparent;
+}
+.shellRf .link:hover {
+  border-bottom-color: currentColor;
+}
+.shellRf .linkMute {
+  color: var(--rf-ink-mute);
+  font-weight: 600;
+}
+
+.shellRf .avatar {
+  background: var(--rf-plum-soft);
+  color: var(--rf-primary);
+}
+.shellRf .tag {
+  border: 2px solid transparent;
+  background: var(--rf-bg);
+  color: var(--rf-ink-soft);
+  font-weight: 700;
+}
+.shellRf .tagAccent {
+  background: var(--rf-plum-soft);
+  color: var(--rf-primary);
+}
+
+.shellRf .alert {
+  border-width: 2px;
+  border-radius: 14px;
+}
+
+.shellRf .nav {
+  border-bottom: 2px solid transparent;
+}
+.shellRf .navScrolled {
+  border-bottom-color: var(--rf-line-soft);
+}
+.shellRf .footer {
+  border-top: 2px solid var(--rf-line-soft);
+}
+.shellRf .footMeta {
+  font-family: var(--font-body);
+}

@@ -310,7 +310,9 @@ export default function Community({ onPreviewProfile }: CommunityProps) {
       : view === "leaderboard"
         ? boardMetric === "sessions"
           ? "See who's showing up most"
-          : "Who's kept their focus streak alive"
+          : boardMetric === "hours"
+            ? "Total time spent focusing in sessions"
+            : "Who's kept their focus streak alive"
         : "Share updates and connect with others";
 
   return (

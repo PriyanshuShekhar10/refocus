@@ -508,16 +508,6 @@ function PrivacySection() {
     >
       <RowGroup>
         <Row
-          label="Public profile"
-          hint="Anyone with your @handle can view your profile."
-        >
-          <Toggle
-            checked={prefs.publicProfile}
-            onChange={(v) => setPref("publicProfile", v)}
-            disabled={saving}
-          />
-        </Row>
-        <Row
           label="Allow friend requests"
           hint="Others can send you friend requests via your handle."
         >

@@ -1,40 +1,18 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
-import { cn } from "@/lib/utils";
 import styles from "./Navbar.module.css";
-import Image from "next/image";
-import { Logo } from "@/assets/exports";
+import { RefocusLogo } from "@/components/brand/RefocusLogo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
-export const NavbarLogo = ({ forceLight }: { forceLight?: boolean }) => {
-  const { theme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const useDarkLogo = mounted && !forceLight && theme === "dark";
-
-  return (
-    <Link href="/" className="flex items-center">
-      <Image
-        src={Logo}
-        alt="Refocus"
-        priority
-        className={cn(
-          `h-12 w-auto py-2 sm:h-16 sm:py-3 md:h-20`,
-          useDarkLogo && "invert brightness-0",
-        )}
-      />
-    </Link>
-  );
-};
+export const NavbarLogo = () => (
+  <Link href="/" className="flex items-center py-2 sm:py-3">
+    <RefocusLogo size={40} />
+  </Link>
+);
 
 // Client-side authentication component for the navbar
 function NavbarAuthButton({
@@ -197,7 +175,7 @@ const Navbar = ({ marketingHome = false }: { marketingHome?: boolean }) => {
         className={`${styles.navbar} ${isFixed ? styles.fixed : styles.rounded}`}
       >
         <div className={styles.logo}>
-          <NavbarLogo forceLight={marketingHome} />
+          <NavbarLogo />
         </div>
 
         {/* Desktop Navigation + Auth (grouped for tighter spacing) */}

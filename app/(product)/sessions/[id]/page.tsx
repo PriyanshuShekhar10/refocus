@@ -10,6 +10,8 @@ import ClientCallGate from "./ClientCallGate";
 import SessionCountdown from "./SessionCountdown";
 import { CALL_JOIN_GRACE_MINUTES, isWithinCallWindow } from "@/lib/sessionAccess";
 import { resolveAvatarUrl } from "@/lib/userAvatar";
+import { buildSessionTimelines, type TimelineSessionDoc } from "@/lib/sessionTimeline";
+import SessionRecap from "./SessionRecap";
 
 export default async function SessionJoinPage({
   params,
@@ -82,6 +84,15 @@ export default async function SessionJoinPage({
   const endTime = new Date(s.end_time);
   const canJoinNow = isWithinCallWindow(startTime, endTime, now, CALL_JOIN_GRACE_MINUTES);
   const hasEnded = now > new Date(endTime.getTime() + CALL_JOIN_GRACE_MINUTES * 60 * 1000);
+
+  // Finished sessions show the same recap to every member.
+  if (hasEnded) {
+    if (!(isOwner || isParticipant)) return notFound();
+    const [timeline] = await buildSessionTimelines(db, [
+      { ...s, _id: new ObjectId(id) } as TimelineSessionDoc,
+    ]);
+    return <SessionRecap timeline={timeline} viewerId={currentUserId} />;
+  }
 
   if (canJoinNow) {
     return (
@@ -168,32 +179,12 @@ export default async function SessionJoinPage({
         </div>
       )}
 
-      {hasEnded ? (
-        <div className="mt-6 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 p-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-200 dark:bg-gray-700">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6 text-gray-500 dark:text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white">Session Ended</h3>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            This session has already ended.
-          </p>
-        </div>
-      ) : (
-        <SessionCountdown
-          startTime={s.start_time.toISOString()}
-          sessionId={id}
-          currentUserId={currentUserId}
-          partnerName={partnerName}
-        />
-      )}
+      <SessionCountdown
+        startTime={s.start_time.toISOString()}
+        sessionId={id}
+        currentUserId={currentUserId}
+        partnerName={partnerName}
+      />
     </div>
   );
 }

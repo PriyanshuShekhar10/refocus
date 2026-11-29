@@ -23,6 +23,12 @@ export type LeaderboardMember = {
   /** Completed sessions in the 7 / 30 day window immediately before the current one, for the delta shown next to a member's rank. */
   p7: number;
   p30: number;
+  /** Minutes spent in session calls (join to leave, within the booked time) in the trailing 7 / 30 days and all-time, plus the previous 7 / 30 day windows. */
+  m7: number;
+  m30: number;
+  mAll: number;
+  pm7: number;
+  pm30: number;
   currentStreak: number;
   bestStreak: number;
 };
@@ -37,6 +43,15 @@ type SessionAgg = {
   p30: number;
 };
 
+type MinutesAgg = {
+  _id: string;
+  mAll: number;
+  m7: number;
+  m30: number;
+  pm7: number;
+  pm30: number;
+};
+
 type FriendAgg = { _id: string };
 
 type MemberUserDoc = {
@@ -47,12 +62,13 @@ type MemberUserDoc = {
   name?: string | null;
   avatar_url?: string | null;
   image?: string | null;
-  preferences?: { timezone?: string; publicProfile?: boolean } | null;
+  preferences?: { timezone?: string } | null;
 };
 
 // GET /api/community/leaderboard
 //
-// Ranks community members by completed-session count and focus streak.
+// Ranks community members by completed-session count, time in session
+// calls and focus streak.
 // A member is visible on the board the same way they're visible in
 // community search: friends always, everyone else unless they opted out of
 // a public profile or either side blocked the other. The viewer's own row
@@ -129,6 +145,76 @@ async function handleGet() {
 
   const aggById = new Map(sessionAgg.map((a) => [a._id, a]));
 
+  // Time in the call per session: from joining to leaving, clamped to the
+  // booked window. A missing leave time counts to the end, matching the
+  // session timelines.
+  const inWindow = (from: Date, to: Date) => ({
+    $cond: [{ $and: [{ $gte: ["$start_time", from] }, { $lt: ["$start_time", to] }] }, "$minutes", 0],
+  });
+  const minutesAgg = (await db
+    .collection("sessions")
+    .aggregate([
+      { $match: { end_time: { $lt: now } } },
+      { $unwind: "$session_participants" },
+      { $match: { "session_participants.call_joined_at": { $exists: true, $ne: null } } },
+      {
+        $project: {
+          userId: { $toString: "$session_participants.user_id" },
+          start_time: 1,
+          joined: {
+            $max: [{ $toDate: "$session_participants.call_joined_at" }, "$start_time"],
+          },
+          leftRaw: { $toDate: "$session_participants.call_left_at" },
+          end_time: 1,
+        },
+      },
+      {
+        $project: {
+          userId: 1,
+          start_time: 1,
+          minutes: {
+            $max: [
+              0,
+              {
+                $divide: [
+                  {
+                    $subtract: [
+                      {
+                        $min: [
+                          {
+                            $cond: [
+                              { $and: [{ $ne: ["$leftRaw", null] }, { $gte: ["$leftRaw", "$joined"] }] },
+                              "$leftRaw",
+                              "$end_time",
+                            ],
+                          },
+                          "$end_time",
+                        ],
+                      },
+                      "$joined",
+                    ],
+                  },
+                  60_000,
+                ],
+              },
+            ],
+          },
+        },
+      },
+      {
+        $group: {
+          _id: "$userId",
+          mAll: { $sum: "$minutes" },
+          m7: { $sum: inWindow(d7, now) },
+          m30: { $sum: inWindow(d30, now) },
+          pm7: { $sum: inWindow(d14, d7) },
+          pm30: { $sum: inWindow(d60, d30) },
+        },
+      },
+    ])
+    .toArray()) as unknown as MinutesAgg[];
+  const minutesById = new Map(minutesAgg.map((a) => [a._id, a]));
+
   const blocked = await getBlockedUserIds(userId);
 
   const friends = (await db
@@ -156,7 +242,7 @@ async function handleGet() {
     .toArray()) as FriendAgg[];
   const friendIds = new Set(friends.map((f) => String(f._id)));
 
-  const candidateIds = new Set<string>([...aggById.keys(), ...friendIds, userId]);
+  const candidateIds = new Set<string>([...aggById.keys(), ...minutesById.keys(), ...friendIds, userId]);
   const objectIds = [...candidateIds]
     .filter((id) => ObjectId.isValid(id))
     .map((id) => new ObjectId(id));
@@ -181,11 +267,10 @@ async function handleGet() {
     const isMe = id === userId;
     if (!isMe) {
       if (blocked.has(id)) continue;
-      const visible = friendIds.has(id) || u.preferences?.publicProfile !== false;
-      if (!visible) continue;
     }
 
     const agg = aggById.get(id);
+    const mins = minutesById.get(id);
     const timeZone = resolveUserTimeZone(u.preferences ?? undefined);
     const completedDays = new Set(
       (agg?.starts ?? []).map((d) => ymdInTimeZone(new Date(d), timeZone)),
@@ -207,6 +292,11 @@ async function handleGet() {
       sAll: agg?.sAll ?? 0,
       p7: agg?.p7 ?? 0,
       p30: agg?.p30 ?? 0,
+      m7: Math.round(mins?.m7 ?? 0),
+      m30: Math.round(mins?.m30 ?? 0),
+      mAll: Math.round(mins?.mAll ?? 0),
+      pm7: Math.round(mins?.pm7 ?? 0),
+      pm30: Math.round(mins?.pm30 ?? 0),
       currentStreak,
       bestStreak: longestStreak,
     });

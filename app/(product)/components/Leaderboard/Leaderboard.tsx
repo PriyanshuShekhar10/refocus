@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Clock, Crown, Flame, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { Clock, Crown, Flame, Hourglass, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import {
@@ -9,12 +10,43 @@ import {
   type LeaderboardMember,
 } from "@/hooks/useCommunityLeaderboard";
 
-export type Metric = "sessions" | "streaks";
+export type Metric = "sessions" | "hours" | "streaks";
 type SessionRange = "7d" | "30d" | "all";
 type StreakRange = "current" | "best";
-type RankedMember = LeaderboardMember & { value: number; rank: number };
+type RankedMember = LeaderboardMember & { value: number; display: string; rank: number };
 
 const RANKED_LIMIT = 10;
+
+/** Where clicking a member goes: your own profile tab, or their profile in place. */
+function profileHref(m: { isMe: boolean; username: string | null }): string | null {
+  if (m.isMe) return "/dashboard?tab=profile";
+  return m.username ? `/dashboard?tab=user&u=${encodeURIComponent(m.username)}` : null;
+}
+
+/** Wraps children in a link to the member's profile when they have one. */
+function ProfileLink({
+  href,
+  label,
+  className,
+  children,
+}: {
+  href: string | null;
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  if (!href) return <div className={className}>{children}</div>;
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      aria-label={`View ${label}'s profile`}
+      className={cn("text-inherit no-underline hover:no-underline", className)}
+    >
+      {children}
+    </Link>
+  );
+}
 
 /** Same palette the design used for initials-avatar backgrounds, picked deterministically per member so colors stay stable across reloads. */
 const TINTS = ["#DCE6DE", "#C8DFDB", "#ECE3CB", "#E0D9EC", "#EAD7CB", "#d6e5ee"];
@@ -44,13 +76,29 @@ function valueFor(
   streakRange: StreakRange,
 ): number {
   if (metric === "streaks") return streakRange === "best" ? m.bestStreak : m.currentStreak;
+  if (metric === "hours") {
+    if (sessionRange === "30d") return m.m30;
+    if (sessionRange === "all") return m.mAll;
+    return m.m7;
+  }
   if (sessionRange === "30d") return m.s30;
   if (sessionRange === "all") return m.sAll;
   return m.s7;
 }
 
-function prevValueFor(m: LeaderboardMember, sessionRange: SessionRange): number {
+function prevValueFor(m: LeaderboardMember, metric: Metric, sessionRange: SessionRange): number {
+  if (metric === "hours") return sessionRange === "30d" ? m.pm30 : m.pm7;
   return sessionRange === "30d" ? m.p30 : m.p7;
+}
+
+/** Minutes as hours: "12.5" for the big numbers, under an hour as "0.4". */
+function hoursOf(minutes: number): string {
+  const h = minutes / 60;
+  return h >= 100 ? String(Math.round(h)) : (Math.round(h * 10) / 10).toFixed(1).replace(/\.0$/, "");
+}
+
+function displayFor(value: number, metric: Metric): string {
+  return metric === "hours" ? hoursOf(value) : String(value);
 }
 
 export default function Leaderboard({
@@ -73,7 +121,10 @@ export default function Leaderboard({
   const sorted = useMemo<RankedMember[]>(() => {
     if (!members) return [];
     return members
-      .map((m) => ({ ...m, value: valueFor(m, metric, sessionRange, streakRange) }))
+      .map((m) => {
+        const value = valueFor(m, metric, sessionRange, streakRange);
+        return { ...m, value, display: displayFor(value, metric) };
+      })
       .filter((m) => m.value > 0)
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
       .map((m, i) => ({ ...m, rank: i + 1 }));
@@ -89,10 +140,14 @@ export default function Leaderboard({
   const mineAlreadyShown = !mine || mine.rank <= 3 || listSrc.some((m) => m.id === mine.id);
   const displayRows = mine && !mineAlreadyShown ? [...listSrc, mine] : listSrc;
 
-  const unit = metric === "sessions" ? "sessions" : "day streak";
-  const colLabel = metric === "sessions" ? "Sessions" : "Day streak";
+  const unit = metric === "sessions" ? "sessions" : metric === "hours" ? "hours" : "day streak";
+  const colLabel = metric === "sessions" ? "Sessions" : metric === "hours" ? "Hours" : "Day streak";
   const subtitle =
-    metric === "sessions" ? "See who's showing up most" : "Who's kept their focus streak alive";
+    metric === "sessions"
+      ? "See who's showing up most"
+      : metric === "hours"
+        ? "Total time spent focusing in sessions"
+        : "Who's kept their focus streak alive";
 
   return (
     <div className="flex flex-col gap-5">
@@ -117,6 +172,12 @@ export default function Leaderboard({
               label="Sessions"
             />
             <MetricTab
+              active={metric === "hours"}
+              onClick={() => setMetric("hours")}
+              icon={<Hourglass className="h-3.5 w-3.5" strokeWidth={2.2} />}
+              label="Hours"
+            />
+            <MetricTab
               active={metric === "streaks"}
               onClick={() => setMetric("streaks")}
               icon={<Flame className="h-3.5 w-3.5" fill="currentColor" strokeWidth={0} />}
@@ -126,7 +187,7 @@ export default function Leaderboard({
 
           <div className="flex w-full items-center gap-2.5 sm:w-auto">
             <div className="flex flex-1 rounded-lg bg-rf-line-soft p-1 sm:flex-none">
-              {metric === "sessions"
+              {metric !== "streaks"
                 ? (["7d", "30d", "all"] as const).map((k) => (
                     <RangePill
                       key={k}
@@ -241,18 +302,20 @@ type PodiumCard = {
   avatarUrl: string | null;
   initials: string;
   tint: string;
-  value: number;
+  value: string;
+  href: string | null;
 };
 
 function toPodiumCard(m?: RankedMember): PodiumCard {
-  if (!m) return { id: "—", name: "—", avatarUrl: null, initials: "", tint: "#ebe7dd", value: 0 };
+  if (!m) return { id: "—", name: "—", avatarUrl: null, initials: "", tint: "#ebe7dd", value: "0", href: null };
   return {
     id: m.id,
     name: m.name,
     avatarUrl: m.avatarUrl,
     initials: initialsFor(m.name),
     tint: tintForId(m.id),
-    value: m.value,
+    value: m.display,
+    href: profileHref(m),
   };
 }
 
@@ -282,7 +345,11 @@ function Podium({
         ringClassName="border-[#A9B4C2]"
         badgeClassName="border-[#A9B4C2] bg-rf-card text-[#5E6673]"
       />
-      <div className="flex flex-col items-center pb-3.5 text-center">
+      <ProfileLink
+        href={a.href}
+        label={a.name}
+        className="group flex flex-col items-center rounded-2xl pb-3.5 text-center"
+      >
         <Crown className="mb-1.5 h-[26px] w-[26px] fill-[#E5B93C] text-[#E5B93C]" strokeWidth={1.5} />
         <PodiumAvatar
           card={a}
@@ -291,12 +358,14 @@ function Podium({
           badgeClassName="border-[#E5B93C] bg-[#FFF9E6] text-[#8A5A00] dark:bg-[#2B2410] dark:text-[#E8C765]"
           rank={1}
         />
-        <p className="mt-6 max-w-full truncate text-[14.5px] font-semibold text-rf-ink sm:text-[16px]">{a.name}</p>
+        <p className="mt-6 max-w-full truncate text-[14.5px] font-semibold text-rf-ink group-hover:underline sm:text-[16px]">
+          {a.name}
+        </p>
         <p className="mt-1 text-[clamp(32px,10vw,46px)] font-bold leading-none tracking-[-0.03em] text-rf-ink [font-variant-numeric:tabular-nums]">
           {a.value}
         </p>
         <p className="mt-1 text-[12.5px] text-rf-ink-mute">{unit}</p>
-      </div>
+      </ProfileLink>
       <PodiumSpot
         card={c}
         unit={unit}
@@ -371,14 +440,20 @@ function PodiumSpot({
   badgeClassName: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col items-center text-center">
+    <ProfileLink
+      href={card.href}
+      label={card.name}
+      className="group flex min-w-0 flex-col items-center rounded-2xl text-center"
+    >
       <PodiumAvatar card={card} size={size} ringClassName={ringClassName} badgeClassName={badgeClassName} rank={rank} />
-      <p className={cn("mt-5 max-w-full truncate font-semibold text-rf-ink", nameSize)}>{card.name}</p>
+      <p className={cn("mt-5 max-w-full truncate font-semibold text-rf-ink group-hover:underline", nameSize)}>
+        {card.name}
+      </p>
       <p className={cn("mt-1 font-bold leading-none tracking-[-0.03em] text-rf-ink [font-variant-numeric:tabular-nums]", valueSize)}>
         {card.value}
       </p>
       <p className="mt-1 text-[12.5px] text-rf-ink-mute">{unit}</p>
-    </div>
+    </ProfileLink>
   );
 }
 
@@ -407,16 +482,17 @@ function Row({
   /** This row's rank isn't contiguous with the one above it (your own row, pinned below the top 10). */
   detached?: boolean;
 }) {
-  const showSub = metric === "sessions";
-  const prev = prevValueFor(member, sessionRange);
+  const showSub = metric !== "streaks";
+  const prev = prevValueFor(member, metric, sessionRange);
   const delta = member.value - prev;
+  const deltaAmount = metric === "hours" ? `${hoursOf(Math.abs(delta))}h` : `${Math.abs(delta)} sessions`;
   const deltaText =
     sessionRange === "all"
       ? `${member.bestStreak}d best streak`
       : delta > 0
-        ? `+${delta} sessions`
+        ? `+${deltaAmount}`
         : delta < 0
-          ? `−${Math.abs(delta)} sessions`
+          ? `−${deltaAmount}`
           : "no change";
   const deltaClassName =
     sessionRange === "all"
@@ -428,9 +504,11 @@ function Row({
           : "text-rf-ink-mute";
 
   return (
-    <div
+    <ProfileLink
+      href={profileHref(member)}
+      label={member.name}
       className={cn(
-        "grid grid-cols-[22px_36px_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-rf-line-soft px-4 py-3 hover:bg-rf-line-soft/60 sm:grid-cols-[28px_40px_minmax(0,1fr)_auto] sm:gap-3 sm:px-5",
+        "grid grid-cols-[22px_36px_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-rf-line-soft px-4 py-3 text-rf-ink hover:bg-rf-line-soft/60 sm:grid-cols-[28px_40px_minmax(0,1fr)_auto] sm:gap-3 sm:px-5",
         member.isMe && "bg-rf-primary/5",
         detached && "border-t-2 border-rf-line",
       )}
@@ -452,7 +530,10 @@ function Row({
           </p>
         ) : null}
       </div>
-      <span className="text-[16px] font-bold [font-variant-numeric:tabular-nums]">{member.value}</span>
-    </div>
+      <span className="text-[16px] font-bold [font-variant-numeric:tabular-nums]">
+        {member.display}
+        {metric === "hours" ? <span className="ml-0.5 text-[12px] font-semibold text-rf-ink-mute">h</span> : null}
+      </span>
+    </ProfileLink>
   );
 }

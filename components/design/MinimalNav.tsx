@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import styles from "./design.module.css";
-import { Logo } from "@/assets/exports";
+import { RefocusLogo } from "@/components/brand/RefocusLogo";
 
 type NavCta = {
   label: string;
@@ -43,12 +42,7 @@ export function MinimalNav({
     >
       <div className={`${styles.wrap} ${styles.navInner}`}>
         <Link href="/" className={styles.brand}>
-          <Image
-            src={Logo}
-            alt="Refocus"
-            className="h-7 w-auto dark:invert dark:brightness-0"
-            priority
-          />
+          <RefocusLogo size={32} />
         </Link>
 
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>

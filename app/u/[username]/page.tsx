@@ -1,17 +1,16 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getServerSession } from "next-auth";
 import { getDb } from "@/lib/mongodb";
-import { MapPin, Globe, Calendar, Lock } from "lucide-react";
+import { getServerSession } from "next-auth";
+import { BadgeCheck, Calendar, Globe, MapPin } from "lucide-react";
 import type { Metadata } from "next";
-import { Shell, MinimalNav, designStyles } from "@/components/design";
-import { Logo } from "@/assets/exports";
+import { RefocusLogo } from "@/components/brand/RefocusLogo";
 import { authOptions } from "@/lib/auth";
-import { isUserAdmin } from "@/lib/admin";
+import { isEmailVerified } from "@/lib/emailVerification";
+import { MascotEyes } from "@/components/brand/MascotEyes";
+import ProfileSessionHistory from "@/app/(product)/components/ProfileSessionHistory";
 import { getSiteUrl } from "@/lib/site";
 import { resolveAvatarUrl } from "@/lib/userAvatar";
-import { AttendanceHighlight } from "@/components/attendance-highlight";
 import { resolvePublicAttendanceForUser } from "@/lib/sessionAttendanceQuery";
 
 type Props = { params: Promise<{ username: string }> };
@@ -65,30 +64,18 @@ async function getUser(username: string) {
         image: 1,
         publicAttendance: 1,
         publicAttendanceAt: 1,
-        "preferences.publicProfile": 1,
+        emailVerified: 1,
       },
     }
   );
 }
 
-async function viewerIsAdmin() {
-  const session = await getServerSession(authOptions);
-  const viewerId = (session?.user as { id?: string } | undefined)?.id;
-  return isUserAdmin(viewerId);
-}
-
-/** Public profiles for everyone; private profiles only for admins. */
+/** Every profile is public. */
 async function getViewableUser(username: string): Promise<{
   user: NonNullable<ProfileUser>;
-  adminPrivateView: boolean;
 } | null> {
   const user = await getUser(username);
-  if (!user) return null;
-  if (user.preferences?.publicProfile !== false) {
-    return { user, adminPrivateView: false };
-  }
-  if (!(await viewerIsAdmin())) return null;
-  return { user, adminPrivateView: true };
+  return user ? { user } : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -100,17 +87,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       robots: { index: false, follow: false },
     };
   }
-  const { user, adminPrivateView } = viewed;
+  const { user } = viewed;
   const name = user.name || user.username || username;
   const canonicalPath = `/u/${user.username}`;
   const description = user.about || `${name}'s profile on Refocus`;
-  if (adminPrivateView) {
-    return {
-      title: `${name} (@${user.username}) — Private — Refocus`,
-      description,
-      robots: { index: false, follow: false },
-    };
-  }
   return {
     title: `${name} (@${user.username}) — Refocus`,
     description,
@@ -141,11 +121,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+const card = "rounded-[18px] border-2 border-b-4 border-rf-chunk bg-rf-card";
+const sectionTitle = "text-[15px] font-extrabold tracking-[-0.01em] text-rf-ink";
+const eyebrow = "text-[11.5px] font-extrabold uppercase tracking-[0.06em] text-rf-ink-mute";
+const TINTS = ["bg-rf-tint-sage", "bg-rf-tint-blush", "bg-rf-tint-butter", "bg-rf-tint-lavender", "bg-rf-tint-clay", "bg-rf-tint-sky"];
+
+function tintFor(id: string): string {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return TINTS[h % TINTS.length];
+}
+
 export default async function PublicProfilePage({ params }: Props) {
   const { username } = await params;
   const viewed = await getViewableUser(username);
   if (!viewed) notFound();
-  const { user, adminPrivateView } = viewed;
+  const { user } = viewed;
+  const userId = String(user._id);
+
+  const session = await getServerSession(authOptions);
+  const viewerId = (session?.user as { id?: string } | undefined)?.id ?? null;
+  const isMe = viewerId === userId;
 
   const firstname = user.firstname ?? "";
   const lastname = user.lastname ?? "";
@@ -153,6 +149,7 @@ export default async function PublicProfilePage({ params }: Props) {
     [firstname, lastname].filter(Boolean).join(" ") ||
     user.name ||
     user.username;
+  const first = String(firstname || displayName).replace(/^@/, "").split(/\s+/)[0];
   const initials = `${(firstname?.[0] || user.username?.[0] || "U").toUpperCase()}${(
     lastname?.[0] || ""
   ).toUpperCase()}`;
@@ -161,10 +158,12 @@ export default async function PublicProfilePage({ params }: Props) {
     image?: string | null;
   };
   const avatarUrl = resolveAvatarUrl(profileUser);
+  const verified = isEmailVerified(user.emailVerified);
   const joinedDate = user.createdAt
     ? new Date(user.createdAt).toLocaleDateString("en-US", {
         month: "long",
         year: "numeric",
+        timeZone: "UTC",
       })
     : null;
   const aboutMeEntries = ABOUT_ME_PROMPTS.map((prompt) => {
@@ -175,11 +174,17 @@ export default async function PublicProfilePage({ params }: Props) {
         : "";
     return { prompt, value };
   }).filter((entry) => entry.value.length > 0);
+  const interests: string[] = Array.isArray(user.interests) ? user.interests : [];
   const attendance = await resolvePublicAttendanceForUser(
     await getDb(),
-    String(user._id),
+    userId,
     user,
   );
+  const website = user.website
+    ? String(user.website).startsWith("http")
+      ? String(user.website)
+      : `https://${user.website}`
+    : null;
   const profilePath = `/u/${user.username}`;
   const profileUrl = `${siteUrl}${profilePath}`;
   const profileDescription = user.about || `${displayName}'s profile on Refocus`;
@@ -195,61 +200,55 @@ export default async function PublicProfilePage({ params }: Props) {
       alternateName: `@${user.username}`,
       description: user.about ?? undefined,
       url: profileUrl,
-      sameAs: user.website
-        ? [user.website.startsWith("http") ? user.website : `https://${user.website}`]
-        : undefined,
+      sameAs: website ? [website] : undefined,
     },
   };
 
+  const primary = isMe
+    ? { label: "Edit profile", href: "/dashboard?tab=profile" }
+    : viewerId
+      ? { label: "Open in Refocus", href: `/dashboard?tab=user&u=${encodeURIComponent(String(user.username))}` }
+      : { label: `Focus with ${first}`, href: "/auth/sign-up" };
+
   return (
-    <Shell>
-      <MinimalNav
-        ctas={[
-          { label: "Home", href: "/", variant: "quiet" },
-          { label: "Start focusing", href: "/auth/sign-up", variant: "primary" },
-        ]}
+    <div className="min-h-dvh bg-rf-bg font-rf text-rf-ink">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd).replace(/</g, "\\u003c") }}
       />
 
-      <main style={{ padding: "56px 0 80px", minHeight: "calc(100vh - 64px)" }}>
-        {!adminPrivateView ? (
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd).replace(/</g, '\\u003c') }}
-          />
-        ) : null}
-        <div className={designStyles.wrap} style={{ maxWidth: 720 }}>
-          {adminPrivateView ? (
+      <nav className="sticky top-0 z-30 border-b-2 border-rf-line-soft bg-rf-bg/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[980px] items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/" aria-label="Refocus home" className="no-underline">
+            <RefocusLogo size={36} title="" />
+          </Link>
+          <div className="flex items-center gap-2">
+            {viewerId ? (
+              <Link href="/dashboard" className="rf-btn h-9 px-3.5 text-[13px] no-underline hover:no-underline">
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/auth/login"
+                  className="hidden h-9 items-center px-3 text-[13px] font-bold text-rf-ink-soft no-underline hover:text-rf-ink sm:inline-flex"
+                >
+                  Sign in
+                </Link>
+                <Link href="/auth/sign-up" className="rf-btn rf-btn-primary h-9 px-3.5 text-[13px] no-underline hover:no-underline">
+                  Start focusing
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <main className="mx-auto flex max-w-[980px] flex-col gap-5 px-4 pb-20 pt-8 sm:px-6 sm:pt-10">
+        <header className={`${card} p-[22px]`}>
+          <div className="flex flex-wrap items-center gap-5">
             <div
-              role="status"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                marginBottom: 20,
-                padding: "10px 14px",
-                borderRadius: 10,
-                border: "1px solid color-mix(in oklab, #b45309 35%, var(--line-soft))",
-                background:
-                  "color-mix(in oklab, #f59e0b 12%, var(--card))",
-                color: "var(--ink)",
-                fontSize: 13,
-                lineHeight: 1.45,
-              }}
-            >
-              <Lock size={14} aria-hidden />
-              <span>
-                Private profile — visible to admins only. The public still sees
-                this as not found.
-              </span>
-            </div>
-          ) : null}
-          <header
-            style={{ display: "flex", alignItems: "flex-start", gap: 20 }}
-          >
-            <div
-              className={`${designStyles.avatar} ${designStyles.avatarLg}`}
-              style={avatarUrl ? { overflow: "hidden", padding: 0 } : undefined}
-              aria-hidden={!!avatarUrl}
+              className={`grid h-24 w-24 flex-none place-items-center overflow-hidden rounded-full border-4 border-rf-card text-[32px] font-extrabold text-rf-ink shadow-[0_0_0_2px_var(--rf-chunk)] ${avatarUrl ? "" : tintFor(userId)}`}
             >
               {avatarUrl ? (
                 // User avatars come from Google or Vercel Blob. next/image
@@ -259,223 +258,177 @@ export default async function PublicProfilePage({ params }: Props) {
                 <img
                   src={avatarUrl}
                   alt={displayName}
-                  width={80}
-                  height={80}
+                  width={96}
+                  height={96}
                   referrerPolicy="no-referrer"
-                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  className="h-full w-full object-cover"
                 />
               ) : (
                 initials
               )}
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <h1
-                className={designStyles.pageTitle}
-                style={{ fontSize: "clamp(24px, 4vw, 32px)", marginTop: 0 }}
-              >
-                {displayName}
-              </h1>
-              <p
-                style={{
-                  fontSize: 14,
-                  color: "var(--ink-mute)",
-                  marginTop: 6,
-                }}
-              >
-                @{user.username}
-              </p>
-            </div>
-          </header>
 
-          {/* Meta row */}
-          <div
-            style={{
-              marginTop: 18,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "flex-start",
-              gap: 14,
-            }}
-          >
-            {attendance ? (
-              <div style={{ width: "100%", maxWidth: 280 }}>
-                <AttendanceHighlight attendance={attendance} />
+            <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-[clamp(22px,4vw,28px)] font-extrabold leading-tight tracking-[-0.02em] text-rf-ink">
+                  {displayName}
+                </h1>
+                {verified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rf-success-soft px-2 py-[2px] text-[11.5px] font-bold text-rf-success">
+                    <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
+                    Verified
+                  </span>
+                ) : null}
               </div>
-            ) : null}
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: "8px 18px",
-                fontSize: 13,
-                color: "var(--ink-soft)",
-              }}
-            >
-            {user.location && (
-              <span
-                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              >
-                <MapPin size={13} />
-                {user.location}
-              </span>
-            )}
-            {user.website && (
-              <a
-                href={
-                  user.website.startsWith("http")
-                    ? user.website
-                    : `https://${user.website}`
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className={designStyles.link}
-                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              >
-                <Globe size={13} />
-                {user.website.replace(/^https?:\/\//, "")}
-              </a>
-            )}
-            {joinedDate && (
-              <span
-                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-              >
-                <Calendar size={13} />
-                Joined {joinedDate}
-              </span>
-            )}
+              <p className="text-[14px] font-semibold text-rf-ink-mute">@{user.username}</p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-rf-ink-soft">
+                {user.location ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    {user.location}
+                  </span>
+                ) : null}
+                {website ? (
+                  <a
+                    href={website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-rf-primary no-underline hover:underline"
+                  >
+                    <Globe className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    {String(user.website).replace(/^https?:\/\//, "")}
+                  </a>
+                ) : null}
+                {joinedDate ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    Joined {joinedDate}
+                  </span>
+                ) : null}
+              </div>
             </div>
+
+            <Link
+              href={primary.href}
+              className="rf-btn rf-btn-primary h-10 px-4 text-[13.5px] no-underline hover:no-underline"
+            >
+              {primary.label}
+            </Link>
           </div>
 
-          {/* About */}
-          {user.about && (
-            <section
-              className={designStyles.card}
-              style={{ marginTop: 28 }}
-            >
-              <h2
-                className={designStyles.cardTitle}
-                style={{ marginBottom: 12 }}
-              >
-                About
-              </h2>
-              <p
-                style={{
-                  fontSize: 15,
-                  lineHeight: 1.65,
-                  color: "var(--ink-soft)",
-                  margin: 0,
-                }}
-              >
-                {user.about}
-              </p>
-            </section>
-          )}
-
-          {/* Interests */}
-          {user.interests && user.interests.length > 0 && (
-            <section
-              className={designStyles.card}
-              style={{ marginTop: 14 }}
-            >
-              <h2
-                className={designStyles.cardTitle}
-                style={{ marginBottom: 12 }}
-              >
-                Interests
-              </h2>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {user.interests.map((interest: string) => (
-                  <span
-                    key={interest}
-                    className={`${designStyles.tag} ${designStyles.tagAccent}`}
-                  >
-                    {interest}
+          {attendance ? (
+            <div className="mt-[18px] grid gap-4 border-t-2 border-rf-line-soft pt-4 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
+              <div className="flex flex-col gap-1.5">
+                <span className={eyebrow}>Attendance</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[22px] font-extrabold leading-none tracking-[-0.03em] text-rf-ink">
+                    {attendance.percent}%
                   </span>
-                ))}
+                  <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-rf-line-soft">
+                    <span
+                      className="absolute inset-y-0 left-0 rounded-full bg-rf-primary"
+                      style={{ width: `${Math.min(100, Math.max(0, attendance.percent))}%` }}
+                    />
+                  </span>
+                </div>
+                <span className="text-xs text-rf-ink-mute">
+                  Showed up to {attendance.attended} of {attendance.booked} booked
+                </span>
               </div>
-            </section>
-          )}
+              <div className="flex flex-col gap-1.5">
+                <span className={eyebrow}>Sessions</span>
+                <span className="text-[22px] font-extrabold leading-none tracking-[-0.03em] text-rf-ink">
+                  {attendance.attended}
+                </span>
+                <span className="text-xs text-rf-ink-mute">attended with a partner</span>
+              </div>
+            </div>
+          ) : null}
+        </header>
 
-          {aboutMeEntries.length > 0 && (
-            <section
-              className={designStyles.card}
-              style={{ marginTop: 14 }}
-            >
-              <h2 className={designStyles.cardTitle} style={{ marginBottom: 6 }}>
-                About me prompts
-              </h2>
-              <p
-                style={{
-                  margin: "0 0 14px",
-                  fontSize: 13,
-                  lineHeight: 1.5,
-                  color: "var(--ink-mute)",
-                }}
-              >
-                Extra context about how this person works, focuses, and partners.
-              </p>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-                  gap: 10,
-                }}
-              >
+        {viewerId ? (
+          <ProfileSessionHistory
+            username={String(user.username)}
+            targetId={userId}
+            viewerId={viewerId}
+            firstName={first}
+          />
+        ) : null}
+
+        {user.about || interests.length || aboutMeEntries.length ? (
+          <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
+            {user.about || interests.length ? (
+              <section className={`${card} flex flex-col gap-3 px-[22px] py-5`}>
+                {user.about ? (
+                  <>
+                    <h2 className={sectionTitle}>About</h2>
+                    <p className="whitespace-pre-wrap text-[14.5px] leading-[1.6] text-rf-ink [text-wrap:pretty]">
+                      {user.about}
+                    </p>
+                  </>
+                ) : null}
+                {user.about && interests.length ? <div className="my-1 h-0.5 bg-rf-line-soft" /> : null}
+                {interests.length ? (
+                  <>
+                    <h2 className={sectionTitle}>Interests</h2>
+                    <div className="flex flex-wrap gap-1.5">
+                      {interests.map((interest) => (
+                        <span
+                          key={interest}
+                          className="inline-flex items-center rounded-full border-2 border-transparent bg-rf-bg px-2.5 py-[3px] text-[12.5px] font-bold text-rf-ink-soft"
+                        >
+                          {interest}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+              </section>
+            ) : null}
+
+            {aboutMeEntries.length ? (
+              <section className={`${card} flex flex-col gap-3 px-[22px] py-5`}>
+                <div>
+                  <h2 className={sectionTitle}>About me</h2>
+                  <p className="mt-0.5 text-[13px] text-rf-ink-mute">How {first} works, focuses, and partners.</p>
+                </div>
                 {aboutMeEntries.map((entry) => (
-                  <div
-                    key={entry.prompt}
-                    style={{
-                      border: "1px solid var(--line-soft)",
-                      borderRadius: 12,
-                      padding: "12px 13px",
-                      background: "color-mix(in oklab, var(--card) 86%, var(--accent-soft))",
-                    }}
-                  >
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: 11,
-                        lineHeight: 1.45,
-                        color: "var(--ink-mute)",
-                        fontWeight: 600,
-                        textTransform: "uppercase",
-                        letterSpacing: 0.03,
-                      }}
-                    >
-                      {entry.prompt}
-                    </p>
-                    <p
-                      style={{
-                        margin: "8px 0 0",
-                        fontSize: 14,
-                        lineHeight: 1.55,
-                        color: "var(--ink)",
-                        whiteSpace: "pre-wrap",
-                      }}
-                    >
-                      {entry.value}
-                    </p>
+                  <div key={entry.prompt} className="rounded-xl bg-rf-bg px-3.5 py-3">
+                    <div className="text-xs font-bold text-rf-ink-mute">{entry.prompt}</div>
+                    <div className="mt-1 whitespace-pre-wrap text-sm leading-normal text-rf-ink">{entry.value}</div>
                   </div>
                 ))}
+              </section>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!viewerId ? (
+          <section className={`${card} flex flex-wrap items-center justify-between gap-4 px-[22px] py-5`}>
+            <div className="flex items-center gap-3">
+              <MascotEyes size={44} />
+              <div>
+                <h2 className={sectionTitle}>Focus alongside {first}</h2>
+                <p className="mt-0.5 text-[13px] text-rf-ink-mute">
+                  Book live, camera-on work sessions with a partner on Refocus.
+                </p>
               </div>
-            </section>
-          )}
-        </div>
+            </div>
+            <Link href="/auth/sign-up" className="rf-btn rf-btn-primary h-10 px-4 text-[13.5px] no-underline hover:no-underline">
+              Start focusing
+            </Link>
+          </section>
+        ) : null}
       </main>
 
-      <footer className={designStyles.footer}>
-        <div className={`${designStyles.wrap} ${designStyles.footInner}`}>
-          <Link href="/" className={designStyles.brand}>
-            <Image
-              src={Logo}
-              alt="Refocus"
-              className="h-7 w-auto dark:invert dark:brightness-0"
-            />
+      <footer className="border-t-2 border-rf-line-soft">
+        <div className="mx-auto flex max-w-[980px] items-center justify-between gap-3 px-4 py-6 sm:px-6">
+          <Link href="/" aria-label="Refocus home" className="no-underline">
+            <RefocusLogo size={28} title="" />
           </Link>
-          <div className={designStyles.footMeta}>made for deep work</div>
+          <span className="text-[12.5px] text-rf-ink-mute">made for deep work</span>
         </div>
       </footer>
-    </Shell>
+    </div>
   );
 }

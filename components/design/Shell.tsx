@@ -6,6 +6,8 @@ type ShellProps = {
   className?: string;
   /** Let a parent dashboard wallpaper show through (Sessions, Settings, etc.). */
   transparent?: boolean;
+  /** "rf" = the product look (brand blue, chunky cards and buttons). */
+  tone?: "rf";
 };
 
 /**
@@ -14,10 +16,15 @@ type ShellProps = {
  * the top of a page or section. Inside the Shell, design-module classes
  * (.btn, .input, .card, .eyebrow, etc.) pick up the right variables.
  */
-export function Shell({ children, className, transparent }: ShellProps) {
+export function Shell({ children, className, transparent, tone }: ShellProps) {
   return (
     <div
-      className={[styles.shell, transparent ? styles.shellTransparent : "", className]
+      className={[
+        styles.shell,
+        tone === "rf" ? styles.shellRf : "",
+        transparent ? styles.shellTransparent : "",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >

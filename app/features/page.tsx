@@ -1,7 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { Shell, MinimalNav, designStyles } from "@/components/design";
-import { Logo } from "@/assets/exports";
+import { RefocusLogo } from "@/components/brand/RefocusLogo";
 
 const FEATURES = [
   {
@@ -33,7 +32,7 @@ const FEATURES = [
 
 export default function FeaturesPage() {
   return (
-    <Shell>
+    <Shell tone="rf">
       <MinimalNav
         ctas={[
           { label: "Home", href: "/", variant: "quiet" },
@@ -160,11 +159,7 @@ export default function FeaturesPage() {
         <footer className={designStyles.footer}>
           <div className={`${designStyles.wrap} ${designStyles.footInner}`}>
             <Link href="/" className={designStyles.brand}>
-              <Image
-                src={Logo}
-                alt="Refocus"
-                className="h-7 w-auto dark:invert dark:brightness-0"
-              />
+              <RefocusLogo size={32} />
             </Link>
             <div style={{ display: "flex", gap: 28 }}>
               <Link href="/">Home</Link>
