@@ -3,9 +3,11 @@
 import useSWR from "swr";
 import { useCallback, useMemo, type SetStateAction } from "react";
 import { swrKeys } from "@/lib/swr/keys";
-import type { FriendData } from "@/app/(product)/components/Friends/FriendRow";
-import type { FriendRequestData } from "@/app/(product)/components/Friends/FriendRequestCard";
-import type { SessionRequestData } from "@/app/(product)/components/Friends/SessionRequestCard";
+import type {
+  FriendData,
+  FriendRequestData,
+  SessionRequestData,
+} from "@/app/(product)/components/Friends/types";
 
 type FriendsListResponse = { friends?: FriendData[] };
 type RequestsResponse = { requests?: FriendRequestData[] };
