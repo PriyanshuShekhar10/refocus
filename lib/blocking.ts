@@ -5,6 +5,8 @@ type BlockDoc = {
   blocker_id: string;
   blocked_id: string;
   created_at: Date;
+  /** Set when an admin blocked the pair from each other. */
+  created_by_admin?: string;
 };
 
 export async function areUsersBlocked(
@@ -91,9 +93,11 @@ export async function unblockUser(
   blockedId: string,
 ): Promise<boolean> {
   const db = await getDb();
+  // Blocks an admin placed between two users can only be lifted by an admin.
   const result = await db.collection<BlockDoc>("user_blocks").deleteOne({
     blocker_id: blockerId,
     blocked_id: blockedId,
+    created_by_admin: { $exists: false },
   });
   return result.deletedCount > 0;
 }

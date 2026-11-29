@@ -27,7 +27,9 @@ export type AdminAuditAction =
   | "daily.rotate_accounts"
   | "update.publish"
   | "update.delete"
-  | "messages.view_conversation";
+  | "messages.view_conversation"
+  | "block.create"
+  | "block.remove";
 
 export type AdminAuditEntry = {
   _id?: ObjectId;

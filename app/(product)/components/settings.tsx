@@ -5,6 +5,7 @@ import { signOut } from "next-auth/react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import {
+  Ban,
   Bell,
   KeyRound,
   Lock,
@@ -83,6 +84,7 @@ export default function Settings() {
           <FocusPreferences />
           <NotificationsSection />
           <PrivacySection />
+          <BlockedUsersSection />
           <AppearanceSection />
           <ChangePasswordSection />
           <SessionSection />
@@ -526,6 +528,199 @@ function PrivacySection() {
           />
         </Row>
       </RowGroup>
+    </SectionCard>
+  );
+}
+
+/* ─────────────────────────────────────────────────────
+   Blocked users
+   ───────────────────────────────────────────────────── */
+type BlockedUser = {
+  userId: string;
+  name: string | null;
+  username: string | null;
+  avatarUrl: string | null;
+};
+
+function BlockedUsersSection() {
+  const [blocked, setBlocked] = useState<BlockedUser[] | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/users/blocks", { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      const data = (await res.json()) as { blocked?: BlockedUser[] };
+      setBlocked(data.blocked ?? []);
+      setError(null);
+    } catch {
+      setBlocked((prev) => prev ?? []);
+      setError("Couldn't load blocked users.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useOnPageRefreshEvent(PAGE_REFRESH_EVENTS.settings, load);
+
+  const unblock = async (user: BlockedUser) => {
+    setBusyId(user.userId);
+    setError(null);
+    try {
+      const res = await fetch(`/api/users/blocks/${user.userId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok && res.status !== 404) throw new Error();
+      setBlocked((prev) =>
+        (prev ?? []).filter((b) => b.userId !== user.userId),
+      );
+    } catch {
+      setError("Failed to unblock. Try again.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const q = query.trim().replace(/^@/, "").toLowerCase();
+  const shown = (blocked ?? []).filter(
+    (u) =>
+      !q ||
+      (u.name ?? "").toLowerCase().includes(q) ||
+      (u.username ?? "").toLowerCase().includes(q),
+  );
+
+  return (
+    <SectionCard
+      icon={<Ban size={16} />}
+      title="Blocked users"
+      subtitle="People you've blocked won't be matched with you or be able to message you."
+    >
+      {error ? (
+        <p style={{ fontSize: 13, color: "var(--danger)", marginBottom: 12 }}>
+          {error}
+        </p>
+      ) : null}
+      {blocked === null ? (
+        <p style={{ fontSize: 13, color: "var(--ink-mute)" }}>Loading…</p>
+      ) : blocked.length === 0 ? (
+        <p style={{ fontSize: 13, color: "var(--ink-mute)" }}>
+          You haven&apos;t blocked anyone.
+        </p>
+      ) : (
+        <>
+          <DInput
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name or @username"
+            aria-label="Search blocked users"
+            style={{ marginBottom: 12 }}
+          />
+          {shown.length === 0 ? (
+            <p style={{ fontSize: 13, color: "var(--ink-mute)" }}>
+              No blocked users match &ldquo;{query.trim()}&rdquo;.
+            </p>
+          ) : (
+            <RowGroup>
+              {shown.map((u) => {
+                const label =
+                  u.name || (u.username ? `@${u.username}` : "Refocus user");
+                return (
+                  <div
+                    key={u.userId}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      padding: "12px 0",
+                      borderBottom: "1px solid var(--line-soft)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        minWidth: 0,
+                      }}
+                    >
+                      {u.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={u.avatarUrl}
+                          alt=""
+                          width={32}
+                          height={32}
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: "50%",
+                            objectFit: "cover",
+                            flexShrink: 0,
+                          }}
+                        />
+                      ) : (
+                        <span
+                          aria-hidden
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: "50%",
+                            flexShrink: 0,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            background: "var(--accent-soft)",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: "var(--ink)",
+                          }}
+                        >
+                          {label.replace(/^@/, "").charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: 14,
+                            fontWeight: 500,
+                            color: "var(--ink)",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {label}
+                        </div>
+                        {u.name && u.username ? (
+                          <div
+                            style={{ fontSize: 12, color: "var(--ink-mute)" }}
+                          >
+                            @{u.username}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                    <DButton
+                      variant="quiet"
+                      size="sm"
+                      onClick={() => void unblock(u)}
+                      disabled={busyId === u.userId}
+                    >
+                      {busyId === u.userId ? "Unblocking…" : "Unblock"}
+                    </DButton>
+                  </div>
+                );
+              })}
+            </RowGroup>
+          )}
+        </>
+      )}
     </SectionCard>
   );
 }

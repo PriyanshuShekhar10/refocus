@@ -3,6 +3,100 @@ import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/admin";
 import { escapeRegex } from "@/lib/communityMentions";
+import { logAdminAction } from "@/lib/adminAudit";
+
+/** Find a user by id, email, or @username. */
+async function resolveUser(raw: string) {
+  const value = raw.trim().replace(/^@/, "");
+  if (!value) return null;
+  const db = await getDb();
+  const projection = { email: 1, username: 1, name: 1, firstname: 1, lastname: 1 };
+  if (ObjectId.isValid(value)) {
+    const byId = await db.collection("users").findOne({ _id: new ObjectId(value) }, { projection });
+    if (byId) return byId;
+  }
+  const exact = new RegExp(`^${escapeRegex(value)}$`, "i");
+  return db
+    .collection("users")
+    .findOne({ $or: [{ email: exact }, { username: exact }] }, { projection });
+}
+
+// POST /api/admin/blocks { userA, userB }: block two users from each other.
+export async function POST(req: Request) {
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
+
+  const body = (await req.json().catch(() => ({}))) as { userA?: string; userB?: string };
+  if (!body.userA?.trim() || !body.userB?.trim()) {
+    return NextResponse.json({ error: "Enter both users" }, { status: 400 });
+  }
+  const [a, b] = await Promise.all([resolveUser(body.userA), resolveUser(body.userB)]);
+  if (!a) return NextResponse.json({ error: `No user found for "${body.userA.trim()}"` }, { status: 404 });
+  if (!b) return NextResponse.json({ error: `No user found for "${body.userB.trim()}"` }, { status: 404 });
+  const aId = String(a._id);
+  const bId = String(b._id);
+  if (aId === bId) {
+    return NextResponse.json({ error: "Pick two different users" }, { status: 400 });
+  }
+
+  // Blocks are checked in both directions, so one record keeps them apart.
+  const db = await getDb();
+  const existing = await db.collection("user_blocks").findOne({
+    $or: [
+      { blocker_id: aId, blocked_id: bId },
+      { blocker_id: bId, blocked_id: aId },
+    ],
+  });
+  if (existing) {
+    return NextResponse.json({ ok: true, created: false });
+  }
+  const inserted = await db.collection("user_blocks").insertOne({
+    blocker_id: aId,
+    blocked_id: bId,
+    created_at: new Date(),
+    created_by_admin: guard.admin.userId,
+  });
+
+  await logAdminAction({
+    actorId: guard.admin.userId,
+    actorEmail: guard.admin.email,
+    action: "block.create",
+    targetUserId: aId,
+    targetUserEmail: typeof a.email === "string" ? a.email : null,
+    targetLabel: `${userLabel(a)} ↔ ${userLabel(b)}`,
+    resourceId: String(inserted.insertedId),
+    details: { otherUserId: bId },
+  });
+
+  return NextResponse.json({ ok: true, created: true });
+}
+
+// DELETE /api/admin/blocks?id=<blockId>: remove any block (user- or admin-made).
+export async function DELETE(req: Request) {
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.response;
+
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  if (!ObjectId.isValid(id)) {
+    return NextResponse.json({ error: "Invalid block id" }, { status: 400 });
+  }
+  const db = await getDb();
+  const block = await db.collection("user_blocks").findOneAndDelete({ _id: new ObjectId(id) });
+  if (!block) {
+    return NextResponse.json({ error: "Block not found" }, { status: 404 });
+  }
+
+  await logAdminAction({
+    actorId: guard.admin.userId,
+    actorEmail: guard.admin.email,
+    action: "block.remove",
+    targetUserId: String(block.blocker_id ?? ""),
+    resourceId: id,
+    details: { blockedUserId: String(block.blocked_id ?? ""), byAdmin: !!block.created_by_admin },
+  });
+
+  return NextResponse.json({ ok: true });
+}
 
 const MAX_LIMIT = 100;
 const MAX_SEARCH_USERS = 200;
@@ -165,7 +259,10 @@ export async function GET(req: Request) {
             : null,
         blocker,
         blocked,
-        summary: `${blocker.label} blocked ${blocked.label}`,
+        byAdmin: !!r.created_by_admin,
+        summary: r.created_by_admin
+          ? `Admin blocked ${blocker.label} and ${blocked.label} from each other`
+          : `${blocker.label} blocked ${blocked.label}`,
       };
     }),
   });

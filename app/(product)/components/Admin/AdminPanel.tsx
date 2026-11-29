@@ -50,6 +50,7 @@ import AdminTestCall from "./AdminTestCall";
 import AdminUpdates from "./AdminUpdates";
 import AdminCohorts from "./AdminCohorts";
 import AdminDeviceFlags from "./AdminDeviceFlags";
+import AdminUserPicker, { type PickedUser } from "./AdminUserPicker";
 
 type AdminSection =
   | "overview"
@@ -262,6 +263,7 @@ type UserBlockEntry = {
   summary: string;
   blocker: AdminPerson;
   blocked: AdminPerson;
+  byAdmin?: boolean;
 };
 
 type ReportEntry = {
@@ -333,6 +335,8 @@ const ACTION_LABELS: Record<string, string> = {
   "update.publish": "Published product update",
   "update.delete": "Deleted product update",
   "messages.view_conversation": "Viewed private messages",
+  "block.create": "Blocked two users from each other",
+  "block.remove": "Removed a block",
 };
 
 function StatCard({
@@ -835,6 +839,10 @@ export default function AdminPanel() {
   const [userBlocksTotal, setUserBlocksTotal] = useState(0);
   const [uniqueBlockers, setUniqueBlockers] = useState(0);
   const [blocksQuery, setBlocksQuery] = useState("");
+  const [pairA, setPairA] = useState<PickedUser | null>(null);
+  const [pairB, setPairB] = useState<PickedUser | null>(null);
+  const [pairBusy, setPairBusy] = useState(false);
+  const [pairMessage, setPairMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
   const [auditTotal, setAuditTotal] = useState(0);
   const [reports, setReports] = useState<ReportEntry[]>([]);
@@ -941,6 +949,46 @@ export default function AdminPanel() {
     },
     [blocksQuery],
   );
+
+  const blockPair = async () => {
+    setPairBusy(true);
+    setPairMessage(null);
+    try {
+      const res = await fetch("/api/admin/blocks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userA: pairA?.id, userB: pairB?.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to block users");
+      setPairMessage({
+        ok: true,
+        text: data.created ? "Blocked from each other." : "These two were already blocked.",
+      });
+      setPairA(null);
+      setPairB(null);
+      await loadUserBlocks();
+    } catch (e) {
+      setPairMessage({ ok: false, text: (e as Error).message });
+    } finally {
+      setPairBusy(false);
+    }
+  };
+
+  const removeBlock = async (b: UserBlockEntry) => {
+    if (!window.confirm(`Remove the block between ${b.blocker.label} and ${b.blocked.label}?`)) return;
+    setActionId(b.id);
+    try {
+      const res = await fetch(`/api/admin/blocks?id=${encodeURIComponent(b.id)}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to remove block");
+      await loadUserBlocks();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setActionId(null);
+    }
+  };
 
   const loadAuditLog = useCallback(async () => {
     const res = await fetch("/api/admin/audit-log?limit=60");
@@ -1934,6 +1982,45 @@ export default function AdminPanel() {
         {section === "blocked" ? (
           <div className="space-y-4">
             <form
+              className="space-y-2 rounded-xl border border-rf-line bg-rf-card p-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void blockPair();
+              }}
+            >
+              <p className="text-sm font-semibold text-rf-ink">Block two users from each other</p>
+              <p className="text-xs text-rf-ink-mute">
+                Search by name, email, or @username and pick each user. They won&apos;t be matched or
+                see each other, and neither can lift it from their settings.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <AdminUserPicker
+                  value={pairA}
+                  onChange={setPairA}
+                  placeholder="Search first user…"
+                  excludeId={pairB?.id}
+                />
+                <AdminUserPicker
+                  value={pairB}
+                  onChange={setPairB}
+                  placeholder="Search second user…"
+                  excludeId={pairA?.id}
+                />
+                <button
+                  type="submit"
+                  disabled={pairBusy || !pairA || !pairB}
+                  className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {pairBusy ? "Blocking…" : "Block"}
+                </button>
+              </div>
+              {pairMessage ? (
+                <p className={`text-xs ${pairMessage.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>
+                  {pairMessage.text}
+                </p>
+              ) : null}
+            </form>
+            <form
               className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1969,13 +2056,14 @@ export default function AdminPanel() {
                     <th className="px-4 py-3">When</th>
                     <th className="px-4 py-3">Blocked by</th>
                     <th className="px-4 py-3">Blocked user</th>
+                    <th className="px-4 py-3" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-rf-line-soft bg-rf-card">
                   {userBlocks.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={3}
+                        colSpan={4}
                         className="px-4 py-8 text-center text-sm text-rf-ink-mute"
                       >
                         No user blocks yet.
@@ -1990,10 +2078,25 @@ export default function AdminPanel() {
                             : "—"}
                         </td>
                         <td className="px-4 py-3 align-top text-sm">
+                          {b.byAdmin ? (
+                            <span className="mb-1 inline-block rounded bg-rf-primary/10 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-rf-primary">
+                              Admin
+                            </span>
+                          ) : null}
                           <PersonLine person={b.blocker} />
                         </td>
                         <td className="px-4 py-3 align-top text-sm">
                           <PersonLine person={b.blocked} />
+                        </td>
+                        <td className="px-4 py-3 text-right align-top">
+                          <button
+                            type="button"
+                            onClick={() => void removeBlock(b)}
+                            disabled={actionId === b.id}
+                            className="rounded-lg border border-rf-line px-3 py-1.5 text-xs font-medium text-rf-ink hover:bg-rf-bg disabled:opacity-50"
+                          >
+                            {actionId === b.id ? "Removing…" : "Remove"}
+                          </button>
                         </td>
                       </tr>
                     ))
