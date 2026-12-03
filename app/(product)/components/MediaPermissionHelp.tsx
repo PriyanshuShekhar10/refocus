@@ -54,13 +54,18 @@ function errorDescription(error: DailyDeviceError): string {
   }
 }
 
+/** Host shown in permission instructions (whichever dashboard the user is on). */
+function currentHost(): string {
+  return typeof window !== "undefined" ? window.location.host : "this site";
+}
+
 function permissionSteps(hint: BrowserHint): string[] {
   switch (hint) {
     case "chrome":
       return [
         "Close Test audio and video if it is open.",
         "Look for a camera/mic prompt inside the call area (Daily.co iframe), not only the Refocus address bar.",
-        "If no prompt appears: lock icon → Site settings → allow Camera and Microphone for dashboard.refocus.co.in.",
+        `If no prompt appears: lock icon → Site settings → allow Camera and Microphone for ${currentHost()}.`,
         "Also check chrome://settings/content/camera for your Daily subdomain (*.daily.co) if blocked.",
         "Click Try again below — reload only if it still fails.",
       ];

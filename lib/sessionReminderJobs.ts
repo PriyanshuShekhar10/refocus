@@ -83,7 +83,7 @@ export async function runMorningSessionReminders(
       continue;
     }
 
-    const items = await toReminderItems(mySessions, recipient.userId);
+    const items = await toReminderItems(mySessions, recipient.userId, recipient.appSite);
     const sendResult = await sendMorningSessionDigestEmail({
       email: recipient.email,
       firstName: recipient.firstName,
@@ -147,7 +147,7 @@ export async function runTimedSessionReminders(
   // 5. Send reminder emails
   for (const [userId, mySessions] of userSessions.entries()) {
     const recipient = recipientsMap.get(userId)!;
-    const items = await toReminderItems(mySessions, recipient.userId);
+    const items = await toReminderItems(mySessions, recipient.userId, recipient.appSite);
     
     for (const session of items) {
       const sent = await sendTimedReminderForSession(recipient, session, timing);

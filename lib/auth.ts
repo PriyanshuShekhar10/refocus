@@ -8,54 +8,16 @@ import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 import { ObjectId } from "mongodb";
 import { resolveAvatarUrl } from "@/lib/userAvatar";
 import { getDeviceId } from "@/lib/deviceId";
+import { cookieDomainForHost, secureCookiesEnabled } from "@/lib/domains";
+import { authCookies, resolveAuthRedirect } from "@/lib/authHost";
 
-// When the app is served from a subdomain (dashboard.refocus.co.in) but the
-// marketing site lives on the apex/www, set AUTH_COOKIE_DOMAIN=".refocus.co.in"
-// so the session cookie is readable across subdomains. Left unset in local dev
-// so cookies stay host-only on localhost.
-const AUTH_COOKIE_DOMAIN = process.env.AUTH_COOKIE_DOMAIN;
-const useSecureCookies = (process.env.NEXTAUTH_URL ?? "").startsWith("https://");
-const cookiePrefix = useSecureCookies ? "__Secure-" : "";
-
-const sharedCookies: NextAuthOptions["cookies"] = AUTH_COOKIE_DOMAIN
-  ? {
-      sessionToken: {
-        name: `${cookiePrefix}next-auth.session-token`,
-        options: {
-          httpOnly: true,
-          sameSite: "lax",
-          path: "/",
-          secure: useSecureCookies,
-          domain: AUTH_COOKIE_DOMAIN,
-        },
-      },
-      callbackUrl: {
-        name: `${cookiePrefix}next-auth.callback-url`,
-        options: {
-          sameSite: "lax",
-          path: "/",
-          secure: useSecureCookies,
-          domain: AUTH_COOKIE_DOMAIN,
-        },
-      },
-      // CSRF token stays host-only: the __Host- prefix forbids a Domain
-      // attribute, and auth flows only run on the dashboard host anyway.
-      csrfToken: {
-        name: `${useSecureCookies ? "__Host-" : ""}next-auth.csrf-token`,
-        options: {
-          httpOnly: true,
-          sameSite: "lax",
-          path: "/",
-          secure: useSecureCookies,
-        },
-      },
-    }
-  : undefined;
+export { resolveAuthRedirect };
 
 export const authOptions: NextAuthOptions = {
   adapter: MongoDBAdapter(clientPromise),
   session: { strategy: "jwt" },
-  ...(sharedCookies ? { cookies: sharedCookies } : {}),
+  // Domain-less defaults; the [...nextauth] route swaps in authOptionsForHost().
+  cookies: authCookies(undefined),
   providers: [
     Credentials({
       name: "Credentials",
@@ -112,6 +74,8 @@ export const authOptions: NextAuthOptions = {
                 ip,
                 source: "login",
               });
+              const { recordUserAppSite } = await import("@/lib/users/appSite");
+              void recordUserAppSite(user.id, req);
             }
             return {
               id: user.id,
@@ -193,6 +157,8 @@ export const authOptions: NextAuthOptions = {
           ip,
           source: "login",
         });
+        const { recordUserAppSite } = await import("@/lib/users/appSite");
+        void recordUserAppSite(userId, req);
         return {
           id: userId,
           email: user.email,
@@ -259,6 +225,9 @@ export const authOptions: NextAuthOptions = {
       }
       return token;
     },
+    async redirect({ url, baseUrl }) {
+      return resolveAuthRedirect(url, baseUrl);
+    },
     async session({ session, token }) {
       if (token?.sub) {
         if (session.user) {
@@ -280,4 +249,21 @@ export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 };
 
-
+/**
+ * authOptions for one request, keyed on its host: cookies scoped to that
+ * host's site and redirects resolved against that host (not NEXTAUTH_URL).
+ * Used by app/api/auth/[...nextauth] — the only place NextAuth writes cookies.
+ */
+export function authOptionsForHost(host: string | null): NextAuthOptions {
+  const origin = host ? `${secureCookiesEnabled() ? "https" : "http"}://${host}` : null;
+  return {
+    ...authOptions,
+    cookies: authCookies(cookieDomainForHost(host)),
+    callbacks: {
+      ...authOptions.callbacks,
+      async redirect({ url, baseUrl }) {
+        return resolveAuthRedirect(url, origin ?? baseUrl);
+      },
+    },
+  };
+}

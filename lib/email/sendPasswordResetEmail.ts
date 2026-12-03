@@ -1,5 +1,6 @@
 import { sendEmail, isEmailConfigured } from "@/lib/providers/email";
-import { getAppUrl } from "@/lib/site";
+import { getAppUrlForSite } from "@/lib/site";
+import type { SiteKey } from "@/lib/domains";
 import {
   createPasswordResetToken,
   setPasswordResetToken,
@@ -10,6 +11,8 @@ export type SendPasswordResetEmailInput = {
   userId: string;
   email: string;
   firstName?: string | null;
+  /** Site the user is on (request host) — links go to that dashboard host. */
+  site?: SiteKey | null;
 };
 
 export async function sendPasswordResetEmail(
@@ -21,7 +24,7 @@ export async function sendPasswordResetEmail(
   await setPasswordResetToken(input.userId, token);
 
   // Must be the dashboard host — marketing apex has no /auth/* routes.
-  const appUrl = getAppUrl();
+  const appUrl = getAppUrlForSite(input.site);
   const resetUrl = `${appUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
 
   const { subject, html, text } = buildPasswordResetEmail({

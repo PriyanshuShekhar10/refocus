@@ -24,7 +24,7 @@ The blog auto-publishes **3 posts/day**, rotating through the 5 niches (producti
 
 ### Shared auth
 
-Login/signup live on the dashboard host. The session cookie is scoped to `.refocus.co.in` (`AUTH_COOKIE_DOMAIN`) so the marketing site can detect a logged-in user and send them to `/dashboard`. Logout returns to the apex marketing site.
+Login/signup live on the dashboard host. One deployment serves `dashboard.refocus.co.in` and `dashboard.joinrefocus.com` (US). The session cookie is scoped to the request's own apex (`.refocus.co.in` or `.joinrefocus.com`, see `lib/domains.ts`) so that marketing site can detect a logged-in user and send them to `/dashboard`. Logout returns to the matching apex marketing site.
 
 ### Which branch should I check out?
 
@@ -125,8 +125,8 @@ Full details: [`marketing/README.md`](https://github.com/PriyanshuShekhar10/refo
 
 | Variable | Production value |
 | --- | --- |
-| `NEXTAUTH_URL` | `https://dashboard.refocus.co.in` |
-| `AUTH_COOKIE_DOMAIN` | `.refocus.co.in` |
+| `NEXTAUTH_URL` | **unset** (NextAuth uses the request host, so both dashboard hosts work) |
+| `NEXT_PUBLIC_APP_URL` | `https://dashboard.refocus.co.in` (default for links without a user/host) |
 | `NEXT_PUBLIC_SITE_URL` | `https://refocus.co.in` |
 
 Also set MongoDB, Daily, Firebase, Resend, Blob, etc. (see `.env.example`).

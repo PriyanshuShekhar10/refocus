@@ -1,3 +1,5 @@
+import { SITES, type SiteKey } from "@/lib/domains";
+
 const FALLBACK_APP_URL = "http://localhost:3000";
 const FALLBACK_MARKETING_URL = "http://localhost:4321";
 const PROD_APP_URL = "https://dashboard.refocus.co.in";
@@ -47,6 +49,17 @@ export function getAppUrl(): string {
     return normalizeUrl(`https://${process.env.VERCEL_URL}`);
   }
   return FALLBACK_APP_URL;
+}
+
+/**
+ * Dashboard origin for a specific site (the one a user signed up on / last
+ * used). Only swaps hosts when the base resolves to the production
+ * refocus.co.in dashboard, so local/preview builds keep their own origin.
+ */
+export function getAppUrlForSite(site?: SiteKey | null): string {
+  const base = getAppUrl();
+  if (site && site !== "in" && base === SITES.in.app) return SITES[site].app;
+  return base;
 }
 
 /**

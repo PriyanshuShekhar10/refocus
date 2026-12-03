@@ -1,7 +1,8 @@
 import { ObjectId, type Db } from "mongodb";
 import { sendSessionCancelledEmail } from "@/lib/email/sendSessionCancelledEmail";
 import { formatSessionTimeIST } from "@/lib/sessionReminders";
-import { getAppUrl } from "@/lib/site";
+import { getAppUrlForSite } from "@/lib/site";
+import type { SiteKey } from "@/lib/domains";
 import { resolveSessionDisplayName } from "@/lib/sessionPersonalization";
 
 type Participant = { user_id: string; joined_at?: Date | string; quiet?: boolean };
@@ -22,6 +23,7 @@ type UserRow = {
   firstname?: string | null;
   name?: string | null;
   preferences?: { timezone?: string };
+  appSite?: SiteKey;
 };
 
 function displayName(user: UserRow | null | undefined): string | null {
@@ -70,7 +72,7 @@ export async function notifySessionCancelled(
     const users = (await db
       .collection<UserRow>("users")
       .find({ _id: { $in: [new ObjectId(partnerId), new ObjectId(actorId)] } })
-      .project({ email: 1, firstname: 1, name: 1, preferences: 1 })
+      .project({ email: 1, firstname: 1, name: 1, preferences: 1, appSite: 1 })
       .toArray()) as UserRow[];
 
     const byId = new Map(users.map((u) => [String(u._id), u]));
@@ -92,7 +94,7 @@ export async function notifySessionCancelled(
       message: input.message ?? "",
       sessionTitle: sessionTitleFor(input.session, partnerId),
       startsAtLabel: formatSessionTimeIST(new Date(input.session.start_time), tz),
-      calendarUrl: `${getAppUrl()}/sessions`,
+      calendarUrl: `${getAppUrlForSite(partner?.appSite)}/sessions`,
       kind: input.kind,
       teamNote: opts.teamNote,
     });

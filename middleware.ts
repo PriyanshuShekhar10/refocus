@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { DEVICE_ID_COOKIE, deviceIdCookieOptions } from "@/lib/deviceId";
+import { hostFromHeaders } from "@/lib/domains";
 import {
   FBC_COOKIE,
   FBP_COOKIE,
@@ -85,14 +86,15 @@ function ensureDeviceIdCookie(req: NextRequest, res: NextResponse): NextResponse
     res.cookies.set(DEVICE_ID_COOKIE, crypto.randomUUID(), deviceIdCookieOptions());
   }
   // Meta click attribution for ads that deep-link to the dashboard. The
-  // marketing site (Cloudflare) does the same on `.refocus.co.in`.
+  // marketing site (Cloudflare) does the same on its own apex domain.
+  const cookieOpts = metaCookieOptions(hostFromHeaders(req.headers));
   const fbc = nextFbc(
     req.nextUrl.searchParams.get("fbclid"),
     req.cookies.get(FBC_COOKIE)?.value,
   );
-  if (fbc) res.cookies.set(FBC_COOKIE, fbc, metaCookieOptions());
+  if (fbc) res.cookies.set(FBC_COOKIE, fbc, cookieOpts);
   if (!req.cookies.get(FBP_COOKIE)) {
-    res.cookies.set(FBP_COOKIE, newFbp(), metaCookieOptions());
+    res.cookies.set(FBP_COOKIE, newFbp(), cookieOpts);
   }
   return res;
 }

@@ -1,15 +1,17 @@
 // Meta Conversions API (server-side events).
 //
 // All milestone events are sent from the dashboard backend, never the browser.
-// Click attribution (_fbc / _fbp) is planted as first-party cookies on
-// `.refocus.co.in` by the marketing site's Cloudflare middleware (and by our
-// own middleware.ts for ads that deep-link to the dashboard), then read here.
+// Click attribution (_fbc / _fbp) is planted as first-party cookies on the
+// site's apex (.refocus.co.in or .joinrefocus.com) by the marketing site's
+// Cloudflare middleware (and by our own middleware.ts for ads that deep-link
+// to the dashboard), then read here.
 //
 // Sending is a no-op unless META_PIXEL_ID and META_CAPI_ACCESS_TOKEN are set,
 // and it never throws — analytics must not break product flows.
 
 import { createHash } from "node:crypto";
 import { getClientIp } from "@/lib/ratelimit";
+import { hostFromHeaders, siteForHost } from "@/lib/domains";
 
 const GRAPH_API_VERSION = "v21.0";
 const REQUEST_TIMEOUT_MS = 5_000;
@@ -25,6 +27,8 @@ export type MetaAttribution = { fbp?: string | null; fbc?: string | null };
 export type MetaRequestContext = MetaAttribution & {
   ip?: string | null;
   userAgent?: string | null;
+  /** Request host; picks event_source_url for the site the event came from. */
+  host?: string | null;
 };
 
 type RequestLike =
@@ -74,6 +78,7 @@ export function metaRequestContext(req: RequestLike | null | undefined): MetaReq
     userAgent: readHeader(req, "user-agent"),
     fbp: readCookie(req, "_fbp"),
     fbc: readCookie(req, "_fbc"),
+    host: hostFromHeaders(req.headers as Parameters<typeof hostFromHeaders>[0]),
   };
 }
 
@@ -133,8 +138,11 @@ export async function sendMetaEvent(input: SendMetaEventInput): Promise<void> {
     if (fbp) userData.fbp = fbp;
     if (fbc) userData.fbc = fbc;
 
+    const site = siteForHost(ctx.host);
     const appUrl =
-      process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://dashboard.refocus.co.in";
+      site?.app ||
+      process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+      "https://dashboard.refocus.co.in";
 
     const event: Record<string, unknown> = {
       event_name: input.eventName,

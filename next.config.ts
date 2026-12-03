@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { listDailyDomainsFromEnv, listDailyOriginsFromEnv } from "./lib/providers/video/daily/env";
 import { listStreamConnectOriginsFromEnv } from "./lib/providers/video/stream/env";
+import { SITES } from "./lib/domains";
 
 const dailyDomains = listDailyDomainsFromEnv();
 const dailyOrigins = listDailyOriginsFromEnv();
@@ -151,36 +152,39 @@ const nextConfig: NextConfig = {
     ],
   },
   async redirects() {
-    // Post-cutover: marketing lives on the Astro site (apex refocus.co.in).
-    // Host-scoped so the dashboard never serves marketing content.
+    // Post-cutover: marketing lives on the Astro sites (apex refocus.co.in and
+    // its US copy joinrefocus.com). Host-scoped so each dashboard host sends
+    // marketing URLs to its OWN apex and never serves marketing content.
     // NOTE: `/` is intentionally NOT redirected here — Google Tag / GA
-    // verification hits dashboard.refocus.co.in/ and must see G-QLK6MHDM07
-    // in the HTML. app/page.tsx soft-redirects browsers to the apex.
-    const marketingHost = "dashboard.refocus.co.in";
-    const toApex = (path: string) => `https://refocus.co.in${path}`;
-    return [
-      {
-        // The careers page was removed from the marketing site, so old
-        // dashboard-host /career links consolidate to the apex homepage.
-        source: "/career",
-        has: [{ type: "host", value: marketingHost }],
-        destination: toApex("/"),
-        permanent: true,
-      },
-      {
-        // Marketing owns Features + Pricing; keep a single indexable URL.
-        source: "/features",
-        has: [{ type: "host", value: marketingHost }],
-        destination: toApex("/features"),
-        permanent: true,
-      },
-      {
-        source: "/pricing",
-        has: [{ type: "host", value: marketingHost }],
-        destination: toApex("/pricing"),
-        permanent: true,
-      },
-    ];
+    // verification hits dashboard.<apex>/ and must see G-QLK6MHDM07 in the
+    // HTML. app/page.tsx soft-redirects browsers to the matching apex.
+    return Object.values(SITES).flatMap((site) => {
+      const has = [{ type: "host" as const, value: new URL(site.app).host }];
+      const toApex = (path: string) => `${site.marketing}${path}`;
+      return [
+        {
+          // The careers page was removed from the marketing site, so old
+          // dashboard-host /career links consolidate to the apex homepage.
+          source: "/career",
+          has,
+          destination: toApex("/"),
+          permanent: true,
+        },
+        {
+          // Marketing owns Features + Pricing; keep a single indexable URL.
+          source: "/features",
+          has,
+          destination: toApex("/features"),
+          permanent: true,
+        },
+        {
+          source: "/pricing",
+          has,
+          destination: toApex("/pricing"),
+          permanent: true,
+        },
+      ];
+    });
   },
   async headers() {
     return [
@@ -193,11 +197,11 @@ const nextConfig: NextConfig = {
       },
       {
         // SEO: the product app is never a marketing surface, so keep it out of
-        // the index on EVERY host it is served from — dashboard.refocus.co.in
-        // as well as Vercel's *.vercel.app production/preview URLs, which are
-        // duplicate copies of the app. Search authority consolidates on the
-        // apex (refocus.co.in). Crawling stays allowed (no robots.txt block)
-        // so Google still honors the 301s from / and /career to the apex home.
+        // the index on EVERY host it is served from — dashboard.refocus.co.in,
+        // dashboard.joinrefocus.com, and Vercel's *.vercel.app production/
+        // preview URLs, which are duplicate copies of the app. Search
+        // authority consolidates on the marketing apexes. Crawling stays
+        // allowed (robots.txt blocks nothing) so Google can see this header.
         source: "/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },

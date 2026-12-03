@@ -11,7 +11,8 @@ import {
   formatSessionTimeIST,
   resolveUserTimeZone,
 } from "@/lib/sessionReminders";
-import { getAppUrl } from "@/lib/site";
+import { getAppUrlForSite } from "@/lib/site";
+import type { SiteKey } from "@/lib/domains";
 import {
   sendNoShowDayCancelledEmail,
   sendPartnerRemovedForInactivityEmail,
@@ -54,6 +55,7 @@ type UserRow = {
   firstname?: string | null;
   name?: string | null;
   preferences?: { timezone?: string };
+  appSite?: SiteKey;
 };
 
 export type NoShowCancelResult = {
@@ -295,7 +297,7 @@ export async function runSessionNoShowCancellations(options?: {
     const missed = userMisses[0]!.missed;
     const user = (await database.collection<UserRow>("users").findOne(
       ObjectId.isValid(userId) ? { _id: new ObjectId(userId) } : { _id: userId as unknown as ObjectId },
-      { projection: { email: 1, firstname: 1, name: 1, preferences: 1 } },
+      { projection: { email: 1, firstname: 1, name: 1, preferences: 1, appSite: 1 } },
     )) as UserRow | null;
 
     const tz = resolveUserTimeZone(user?.preferences);
@@ -328,7 +330,8 @@ export async function runSessionNoShowCancellations(options?: {
       .toArray();
 
     const cancelledForEmail: NoShowCancelledSessionItem[] = [];
-    const calendarUrl = `${getAppUrl()}/sessions`;
+    // Each recipient gets links on the dashboard host they use.
+    const calendarUrl = `${getAppUrlForSite(user?.appSite)}/sessions`;
     const removedLabel = displayName(user) || "Your partner";
 
     for (const s of remaining) {
@@ -347,7 +350,7 @@ export async function runSessionNoShowCancellations(options?: {
           ObjectId.isValid(unpair.partnerId)
             ? { _id: new ObjectId(unpair.partnerId) }
             : { _id: unpair.partnerId as unknown as ObjectId },
-          { projection: { email: 1, firstname: 1, name: 1, preferences: 1 } },
+          { projection: { email: 1, firstname: 1, name: 1, preferences: 1, appSite: 1 } },
         )) as UserRow | null;
         const partnerEmail = partner?.email?.trim();
         if (partnerEmail) {
@@ -362,7 +365,7 @@ export async function runSessionNoShowCancellations(options?: {
                 new Date(unpair.session.start_time),
                 partnerTz,
               ),
-              calendarUrl,
+              calendarUrl: `${getAppUrlForSite(partner?.appSite)}/sessions`,
             });
             if (sent.sent) result.partnerEmails += 1;
           } catch (err) {

@@ -20,6 +20,8 @@ vi.mock("@/lib/sessionReminders", async (importOriginal) => {
 
 vi.mock("@/lib/site", () => ({
   getAppUrl: () => "https://dashboard.refocus.co.in",
+  getAppUrlForSite: (site?: string | null) =>
+    site === "us" ? "https://dashboard.joinrefocus.com" : "https://dashboard.refocus.co.in",
   getSiteUrl: () => "https://refocus.co.in",
   getMarketingSiteUrl: () => "https://refocus.co.in",
 }));

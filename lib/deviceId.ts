@@ -2,17 +2,18 @@
 // lib/auth.ts/route handlers (Node runtime) alike, mirroring how
 // getClientIp (lib/ratelimit.ts) stays DB-free so it's usable everywhere.
 
+import { secureCookiesEnabled } from "@/lib/domains";
+
 export const DEVICE_ID_COOKIE = "rf_device_id";
 
 const DEVICE_ID_MAX_AGE_SECONDS = 60 * 60 * 24 * 365 * 2; // ~2 years
-const useSecureCookies = (process.env.NEXTAUTH_URL ?? "").startsWith("https://");
 
 export function deviceIdCookieOptions() {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
     path: "/",
-    secure: useSecureCookies,
+    secure: secureCookiesEnabled(),
     maxAge: DEVICE_ID_MAX_AGE_SECONDS,
   };
 }

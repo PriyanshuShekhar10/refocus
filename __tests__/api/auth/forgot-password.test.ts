@@ -71,6 +71,7 @@ describe("POST /api/auth/forgot-password", () => {
       userId: String(userId),
       email: "user@example.com",
       firstName: "Ada",
+      site: "in",
     });
   });
 
@@ -93,6 +94,7 @@ describe("POST /api/auth/forgot-password", () => {
       userId: String(userId),
       email: "oauth@example.com",
       firstName: "Ada",
+      site: "in",
     });
   });
 });

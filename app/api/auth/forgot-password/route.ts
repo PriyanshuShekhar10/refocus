@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hostFromHeaders, siteKeyForHost } from "@/lib/domains";
 import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/ratelimit";
 import { sendPasswordResetEmail } from "@/lib/email/sendPasswordResetEmail";
 import { findUserByEmailIdentity } from "@/lib/bannedEmails";
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
       userId: String(user._id),
       email: user.email,
       firstName: user.firstname ?? null,
+      site: siteKeyForHost(hostFromHeaders(req.headers)),
     }).catch((err) => {
       console.error("[forgot-password] Email failed:", err);
     });

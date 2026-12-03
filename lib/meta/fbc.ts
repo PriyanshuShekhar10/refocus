@@ -2,16 +2,19 @@
 // Format per Meta docs: fb.<subdomainIndex>.<creationTimeMs>.<value>.
 // Mirrors marketing/functions/_middleware.ts on the landing branch.
 
+import { cookieDomainForHost, secureCookiesEnabled } from "@/lib/domains";
+
 export const FBC_COOKIE = "_fbc";
 export const FBP_COOKIE = "_fbp";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 90; // 90 days, Meta's default
 
-export function metaCookieOptions() {
-  const domain = process.env.AUTH_COOKIE_DOMAIN?.trim() || undefined;
+/** Shared with the marketing apex of the request's host (host-only elsewhere). */
+export function metaCookieOptions(host: string | null) {
+  const domain = cookieDomainForHost(host);
   return {
     path: "/",
     sameSite: "lax" as const,
-    secure: (process.env.NEXTAUTH_URL ?? "").startsWith("https://"),
+    secure: secureCookiesEnabled(),
     maxAge: MAX_AGE_SECONDS,
     ...(domain ? { domain } : {}),
   };

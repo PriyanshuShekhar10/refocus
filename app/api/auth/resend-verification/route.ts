@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { headers } from "next/headers";
+import { hostFromHeaders, siteKeyForHost } from "@/lib/domains";
 import { ObjectId } from "mongodb";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
@@ -35,6 +37,7 @@ export async function POST() {
     userId,
     email: user.email,
     firstName: user.firstname ?? null,
+    site: siteKeyForHost(hostFromHeaders(await headers())),
   });
 
   if (!result.sent) {

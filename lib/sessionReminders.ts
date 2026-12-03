@@ -1,7 +1,8 @@
 import { ObjectId } from "mongodb";
 import { TIME_CONFIG } from "@/constants/calendar";
 import { getDb } from "@/lib/mongodb";
-import { getAppUrl } from "@/lib/site";
+import { getAppUrlForSite } from "@/lib/site";
+import { isSiteKey, type SiteKey } from "@/lib/domains";
 import { resolveSessionDisplayName } from "@/lib/sessionPersonalization";
 import { CALL_JOIN_GRACE_MINUTES } from "@/lib/sessionWindow";
 import {
@@ -35,6 +36,7 @@ type UserDoc = {
     sessionReminderTiming?: SessionReminderTiming;
     timezone?: string;
   };
+  appSite?: SiteKey;
 };
 
 export type SessionReminderItem = {
@@ -55,6 +57,8 @@ export type ReminderRecipient = {
   timing: SessionReminderTiming;
   /** IANA timezone for email labels; falls back to IST when auto/missing */
   timezone: string;
+  /** Site the user uses — decides which dashboard host email links point at. */
+  appSite: SiteKey | null;
 };
 
 function istDateKey(date: Date): string {
@@ -96,8 +100,8 @@ export function formatSessionTimeIST(
   });
 }
 
-export function sessionJoinUrl(sessionId: string): string {
-  return `${getAppUrl()}/sessions/${sessionId}`;
+export function sessionJoinUrl(sessionId: string, site?: SiteKey | null): string {
+  return `${getAppUrlForSite(site)}/sessions/${sessionId}`;
 }
 
 export function resolveReminderTiming(
@@ -170,6 +174,7 @@ async function loadUserNames(userIds: string[]): Promise<Map<string, UserDoc>> {
 export async function toReminderItems(
   sessions: SessionDoc[],
   userId: string,
+  site?: SiteKey | null,
 ): Promise<SessionReminderItem[]> {
   const partnerIds: string[] = [];
   for (const s of sessions) {
@@ -199,7 +204,7 @@ export async function toReminderItems(
       sessionType: s.session_type,
       title: sessionTitle(s, userId),
       partnerLabel: partner ? displayName(partner) : null,
-      joinUrl: sessionJoinUrl(String(s._id)),
+      joinUrl: sessionJoinUrl(String(s._id), site),
     };
   });
 }
@@ -219,7 +224,7 @@ export async function bulkLoadReminderRecipients(
   const users = (await db
     .collection<UserDoc>("users")
     .find({ _id: { $in: objectIds } })
-    .project({ email: 1, firstname: 1, name: 1, preferences: 1 })
+    .project({ email: 1, firstname: 1, name: 1, preferences: 1, appSite: 1 })
     .toArray()) as UserDoc[];
 
   for (const user of users) {
@@ -235,6 +240,7 @@ export async function bulkLoadReminderRecipients(
       firstName: displayName(user),
       timing,
       timezone: resolveUserTimeZone(user.preferences),
+      appSite: isSiteKey(user.appSite) ? user.appSite : null,
     });
   }
   return map;

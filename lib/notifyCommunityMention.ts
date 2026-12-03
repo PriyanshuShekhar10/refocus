@@ -4,12 +4,14 @@ import { isEmailVerified } from "@/lib/emailVerification";
 import { sendCommunityMentionEmail } from "@/lib/email/sendCommunityMentionEmail";
 import type { CommunityMentionEmailKind } from "@/lib/email/communityMentionTemplates";
 import { userDisplayName } from "@/lib/communityMentions";
-import { getAppUrl } from "@/lib/site";
+import { getAppUrlForSite } from "@/lib/site";
+import type { SiteKey } from "@/lib/domains";
 
 type Recipient = {
   id: string;
   email: string;
   greetingName?: string | null;
+  appSite: SiteKey | null;
 };
 
 type MentionRecipientUser = {
@@ -21,6 +23,7 @@ type MentionRecipientUser = {
   username?: string | null;
   emailVerified?: Date | string | null;
   preferences?: { emailCommunityMentions?: boolean } | null;
+  appSite?: SiteKey;
 };
 
 async function loadRecipients(
@@ -43,6 +46,7 @@ async function loadRecipients(
           username: 1,
           emailVerified: 1,
           preferences: 1,
+          appSite: 1,
         },
       },
     )
@@ -58,6 +62,7 @@ async function loadRecipients(
       id: String(user._id),
       email,
       greetingName: userDisplayName(user),
+      appSite: user.appSite ?? null,
     });
   }
   return recipients;
@@ -88,20 +93,19 @@ export async function notifyCommunityMentions(input: {
     const recipients = await loadRecipients(input.db, eligible);
     if (recipients.length === 0) return;
 
-    const communityUrl = `${getAppUrl()}/dashboard?tab=community`;
-    const settingsUrl = `${getAppUrl()}/dashboard?tab=settings`;
     await Promise.all(
-      recipients.map((recipient) =>
-        sendCommunityMentionEmail({
+      recipients.map((recipient) => {
+        const appUrl = getAppUrlForSite(recipient.appSite);
+        return sendCommunityMentionEmail({
           email: recipient.email,
           firstName: recipient.greetingName,
           kind: input.kind,
           actorName: input.actorName,
           contentPreview: input.contentPreview,
-          communityUrl,
-          settingsUrl,
-        }),
-      ),
+          communityUrl: `${appUrl}/dashboard?tab=community`,
+          settingsUrl: `${appUrl}/dashboard?tab=settings`,
+        });
+      }),
     );
   } catch (err) {
     console.error("[email] notifyCommunityMentions failed:", err);

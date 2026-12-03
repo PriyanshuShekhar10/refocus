@@ -1,5 +1,6 @@
 import { sendEmail, isEmailConfigured } from "@/lib/providers/email";
-import { getAppUrl } from "@/lib/site";
+import { getAppUrlForSite } from "@/lib/site";
+import type { SiteKey } from "@/lib/domains";
 import {
   createVerificationToken,
   setEmailVerificationToken,
@@ -10,6 +11,8 @@ export type SendWelcomeEmailInput = {
   userId: string;
   email: string;
   firstName?: string | null;
+  /** Site the user is on (request host) — links go to that dashboard host. */
+  site?: SiteKey | null;
 };
 
 export async function sendWelcomeVerificationEmail(
@@ -25,7 +28,7 @@ export async function sendWelcomeVerificationEmail(
   // happens on an explicit user click, not on GET — email security
   // scanners prefetch links automatically and would otherwise burn the
   // one-time token before the user ever opens the message.
-  const appUrl = getAppUrl();
+  const appUrl = getAppUrlForSite(input.site);
   const verifyUrl = `${appUrl}/auth/verify-email?token=${encodeURIComponent(token)}`;
   const signInUrl = `${appUrl}/auth/login`;
 

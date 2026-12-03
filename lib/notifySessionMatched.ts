@@ -1,4 +1,5 @@
 import { ObjectId, type Db } from "mongodb";
+import type { SiteKey } from "@/lib/domains";
 import { sendMatchedSessionEmail } from "@/lib/email/sendMatchedSessionEmail";
 import { notifyOpsSessionMatched } from "@/lib/email/opsNotify";
 import {
@@ -27,6 +28,7 @@ type UserRow = {
   firstname?: string | null;
   name?: string | null;
   preferences?: { timezone?: string };
+  appSite?: SiteKey;
 };
 
 function displayName(user: UserRow | null | undefined): string | null {
@@ -100,7 +102,7 @@ export async function notifySessionMatched(
     const users = (await db
       .collection<UserRow>("users")
       .find({ _id: { $in: objectIds } })
-      .project({ email: 1, firstname: 1, name: 1, preferences: 1 })
+      .project({ email: 1, firstname: 1, name: 1, preferences: 1, appSite: 1 })
       .toArray()) as UserRow[];
 
     const byId = new Map(users.map((u) => [String(u._id), u]));
@@ -142,7 +144,7 @@ export async function notifySessionMatched(
           partnerLabel: displayName(partner),
           sessionTitle: sessionTitleFor(session, userId),
           startsAtLabel: formatSessionTimeIST(start, tz),
-          joinUrl: sessionJoinUrl(sessionId),
+          joinUrl: sessionJoinUrl(sessionId, user?.appSite),
           isFirstMatch,
           isHost: userId === ownerId,
           teamNote: opts.teamNote,

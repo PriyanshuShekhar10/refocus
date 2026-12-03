@@ -52,14 +52,14 @@ There is **no in-session text chat API** beyond Daily A/V. In-call extras are ta
 4. Send that cookie on every later API call.
 5. Sign out via NextAuth signout (clears cookie).
 
-**Production cookies** (`AUTH_COOKIE_DOMAIN=.refocus.co.in`):
+**Production cookies** (on `dashboard.refocus.co.in`; the Domain follows the request host, see `lib/domains.ts`):
 
 | Cookie | Purpose | Domain |
 | --- | --- | --- |
 | `__Secure-next-auth.session-token` | Session JWT | `.refocus.co.in` |
 | `__Host-next-auth.csrf-token` | NextAuth CSRF | **host-only** (`dashboard.refocus.co.in`) |
 
-Locally (no `AUTH_COOKIE_DOMAIN`): `next-auth.session-token`, `next-auth.csrf-token`.
+Locally (unknown host → host-only cookies): `next-auth.session-token`, `next-auth.csrf-token`.
 
 Flags: `httpOnly`, `sameSite=lax`, `path=/`, `secure` on HTTPS.
 

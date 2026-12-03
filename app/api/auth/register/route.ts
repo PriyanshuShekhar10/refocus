@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hostFromHeaders, siteKeyForHost } from "@/lib/domains";
 import { after } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import bcrypt from "bcryptjs";
@@ -124,6 +125,8 @@ export async function POST(req: NextRequest) {
     updatedAt: new Date(),
     ...(metaAttribution ? { metaAttribution } : {}),
     metaEvents: { CompleteRegistration: new Date() },
+    // Which site they signed up on; email links go to that dashboard host.
+    appSite: siteKeyForHost(hostFromHeaders(req.headers)),
   };
 
   try {
@@ -161,6 +164,7 @@ export async function POST(req: NextRequest) {
         userId,
         email: doc.email,
         firstName: doc.firstname,
+        site: doc.appSite,
       }).catch((emailErr) => {
         console.error("[register] Welcome email failed:", emailErr);
       });
