@@ -228,7 +228,7 @@ export const LOCALE_CONFIG = {
     linkBank: LINK_BANK_EN,
     defaultPillar: { path: "/body-doubling", label: "body doubling" },
     langRule:
-      "Write in global English for an international audience. Do NOT name country-specific exams (no UPSC, NEET, JEE, UTBK, SNBT, PNLE, THPT, etc.) or India-only geo.",
+      "Write in global English for an international audience. Use US English spelling (optimize, color, canceling, toward). Do NOT name country-specific exams (no UPSC, NEET, JEE, UTBK, SNBT, PNLE, THPT, etc.) or India-only geo.",
     langUser: "Write in global English.",
     pricingPath: "/pricing",
     freePath: "/free",

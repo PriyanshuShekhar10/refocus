@@ -2,7 +2,7 @@
 import ContentPage from "../layouts/ContentPage.astro";
 import { ORG_EMAIL } from "../lib/seo";
 
-const site = "https://refocus.co.in";
+import { SITE_URL as site } from "../lib/site";
 const UPDATED = "2026-10-11";
 const mailto = `mailto:${ORG_EMAIL}`;
 const title = "Community Guidelines";
@@ -53,7 +53,7 @@ const jsonLd = [
     late or missing partner makes the whole session harder. If your plans
     change, cancel as early as you can so your partner can be matched with
     someone else. Once a session with a partner has started, it can no longer
-    be cancelled or left from your calendar, so please plan ahead.
+    be canceled or left from your calendar, so please plan ahead.
   </p>
 
   <h3>Start with a goal</h3>

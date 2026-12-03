@@ -44,7 +44,7 @@ By utilizing virtual body doubling, you create a supportive environment that enc
 
 ## Dealing with Distractions and Mental Fatigue
 
-Evening grading sessions can feel particularly daunting when mental fatigue looms large, and distractions abound. To tackle these challenges, it's essential to create an environment conducive to focus and mental rejuvenation. Start by setting clear boundaries to minimize interruptions. Inform family members or housemates about your grading time to reduce the likelihood of disturbances. Consider using noise-cancelling headphones or playing ambient sounds to drown out background noise.
+Evening grading sessions can feel particularly daunting when mental fatigue looms large, and distractions abound. To tackle these challenges, it's essential to create an environment conducive to focus and mental rejuvenation. Start by setting clear boundaries to minimize interruptions. Inform family members or housemates about your grading time to reduce the likelihood of disturbances. Consider using noise-canceling headphones or playing ambient sounds to drown out background noise.
 
 To combat mental fatigue, integrate brief, scheduled breaks into your grading routine. These breaks should be purposeful and rejuvenating. Step away from your desk to stretch, meditate, or take a short walk. Activities like these not only rest your eyes and mind but also reset your focus, allowing for greater concentration when you return.
 

@@ -5,6 +5,8 @@ import "@fontsource/geist-mono/400.css";
 import "@fontsource/geist-mono/500.css";
 import "../styles/global.css";
 import { SITE_URL, THEME_COLOR, TWITTER_HANDLE } from "../lib/seo";
+import { IS_US } from "../lib/site";
+import { hreflangAlternates as clusterFor, isLocalePath } from "../lib/i18n";
 
 export interface Props {
   title: string;
@@ -20,7 +22,7 @@ export interface Props {
   jsonLd?: unknown[];
   /** HTML lang attribute (default en) */
   lang?: string;
-  /** hreflang alternate URLs for i18n pages */
+  /** hreflang alternates; defaults to the cluster for `canonical` */
   hreflangAlternates?: { hreflang: string; href: string }[];
 }
 
@@ -33,14 +35,29 @@ const {
   ogType = "website",
   ogImage: ogImageProp,
   ogImageAlt = "Refocus — a virtual co-working room for deep work",
-  robots,
+  robots: robotsProp,
   jsonLd = [],
   lang = "en",
-  hreflangAlternates = [],
+  hreflangAlternates: hreflangProp = [],
 } = Astro.props;
 
 const site = SITE_URL;
 const canonicalUrl = new URL(canonical, site).href;
+const canonicalPath = new URL(canonical, site).pathname;
+
+// joinrefocus.com mirrors the /id /fil /vi /de sections for visitors, but they
+// are byte-identical to refocus.co.in's, so only refocus.co.in gets indexed.
+const robots =
+  IS_US && isLocalePath(canonicalPath) ? "noindex, follow" : robotsProp;
+
+// hreflang only on indexable pages; error pages never get it.
+const NO_HREFLANG_PATHS = new Set(["/404", "/500"]);
+const hreflangAlternates =
+  /noindex/i.test(robots ?? "") || NO_HREFLANG_PATHS.has(canonicalPath)
+    ? []
+    : hreflangProp.length
+      ? hreflangProp
+      : clusterFor(canonicalPath);
 const ogImage = new URL(ogImageProp ?? "/opengraph-image.png", site).href;
 const twitterImage = new URL(ogImageProp ?? "/twitter-image.png", site).href;
 

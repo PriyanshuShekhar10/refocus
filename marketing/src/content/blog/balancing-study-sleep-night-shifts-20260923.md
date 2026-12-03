@@ -30,7 +30,7 @@ After a taxing night shift, finding the energy and focus to study can seem like 
 
 Once your goal is set, create a study routine that accommodates both your workload and your need for rest. Consider using the Pomodoro Technique, which involves setting a timer for 25 minutes of intense focus followed by a 5-minute break. This method leverages short bursts of productivity and can help you push through fatigue by breaking down study time into manageable sessions.
 
-Choosing the right environment is crucial. A quiet, comfortable space free from distractions can make a significant difference in your ability to concentrate. If you're studying at home, inform family or roommates of your schedule to minimize interruptions. If possible, utilize noise-cancelling headphones or calming background music to maintain focus.
+Choosing the right environment is crucial. A quiet, comfortable space free from distractions can make a significant difference in your ability to concentrate. If you're studying at home, inform family or roommates of your schedule to minimize interruptions. If possible, utilize noise-canceling headphones or calming background music to maintain focus.
 
 Incorporate active learning strategies such as summarizing information out loud, teaching concepts to a peer, or creating flashcards. These techniques can keep your mind engaged and improve retention without feeling overwhelming.
 

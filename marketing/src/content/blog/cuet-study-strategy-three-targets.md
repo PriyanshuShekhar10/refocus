@@ -49,7 +49,7 @@ For more insights into effective study practices, you can visit the official CUE
 
 ## Conclusion
 
-In summary, tackling the CUET syllabus doesn’t have to feel infinite. By focusing on three targets each day, managing your time effectively, and creating a supportive study environment, you can make substantial progress in your preparation. Remember, this is about quality over quantity. Good luck on your journey towards CUET success!
+In summary, tackling the CUET syllabus doesn’t have to feel infinite. By focusing on three targets each day, managing your time effectively, and creating a supportive study environment, you can make substantial progress in your preparation. Remember, this is about quality over quantity. Good luck on your journey toward CUET success!
 
 ## Further reading
 

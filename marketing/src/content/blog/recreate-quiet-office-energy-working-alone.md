@@ -19,7 +19,7 @@ If you're interested in exploring structured sessions with virtual coworkers, co
 The first step to mimic the office vibe is to create an environment that minimizes distractions. Here are some concrete steps:
 
 1. **Designate a Workspace**: Set yourself a specific area in your home that’s dedicated to work. Keep it tidy and organized to signal your brain that it’s time to focus.
-2. **Reduce Noise**: Background noise can disrupt concentration. Consider white noise machines, noise-cancelling headphones, or instrumental music playlists that can help simulate an office-like atmosphere. Websites like [Noisli](https://www.noisli.com/) can provide various soundscapes.
+2. **Reduce Noise**: Background noise can disrupt concentration. Consider white noise machines, noise-canceling headphones, or instrumental music playlists that can help simulate an office-like atmosphere. Websites like [Noisli](https://www.noisli.com/) can provide various soundscapes.
 3. **Limit Visual Distractions**: Reduce clutter around your desk. An organized workspace promotes an organized mind. This might mean hiding away personal items or setting boundaries on what’s visible while you work.
 
 ## Structuring Your Work Sessions

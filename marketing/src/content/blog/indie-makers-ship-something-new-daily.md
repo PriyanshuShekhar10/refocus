@@ -44,7 +44,7 @@ Home environments often come with a variety of distractions, from household chor
 
 At the end of each week, take a moment to assess your progress. Are you consistently shipping? What obstacles are you facing? Reflecting on these questions can help you refine your process and develop better routines. Consider whether time-boxing worked well or if you need to adjust your goals to make them more realistic.
 
-By maintaining a habit of shipping daily, you’ll not only cultivate a sense of accomplishment but also steadily build towards your larger goals. Remember, consistent small wins can lead to significant progress over time.
+By maintaining a habit of shipping daily, you’ll not only cultivate a sense of accomplishment but also steadily build toward your larger goals. Remember, consistent small wins can lead to significant progress over time.
 
 ## Conclusion
 

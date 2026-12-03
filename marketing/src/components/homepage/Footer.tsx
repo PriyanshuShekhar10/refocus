@@ -1,6 +1,7 @@
 import styles from "./Homepage.module.css";
 import { Mascot } from "./Mascot";
 import { url } from "../../lib/config";
+import { IS_US, US_ORIGIN } from "../../lib/site";
 
 export function Footer() {
   return (
@@ -46,7 +47,15 @@ export function Footer() {
             <a href="/delete-account">delete account</a>
           </div>
         </div>
-        <div className={styles.footMeta}>v0.4.2 · made for deep work</div>
+        <div className={styles.footMeta}>
+          v0.4.2 · made for deep work
+          {!IS_US && (
+            <>
+              {" · "}
+              <a href={`${US_ORIGIN}/`}>In the US? Visit joinrefocus.com</a>
+            </>
+          )}
+        </div>
       </div>
     </footer>
   );

@@ -1022,6 +1022,12 @@
   text-align: center;
 }
 
+.footMeta a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ── responsive ──────────────────────────────────────────── */
 
 @media (max-width: 1023px) {

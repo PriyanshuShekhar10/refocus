@@ -2,6 +2,8 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { SITE_URL } from "../lib/seo";
 import { CATEGORY_IDS } from "../lib/categories";
+import { IS_US } from "../lib/site";
+import { hreflangAlternates, isLocalePath } from "../lib/i18n";
 
 const site = SITE_URL;
 
@@ -217,7 +219,7 @@ export const GET: APIRoute = async () => {
     priority: "0.7",
   }));
 
-  const entries = [
+  const allEntries = [
     ...staticEntries,
     ...categoryEntries,
     ...postEntries,
@@ -227,13 +229,27 @@ export const GET: APIRoute = async () => {
     ...postDeEntries,
   ];
 
+  // Each domain lists only its own indexable URLs. joinrefocus.com serves the
+  // locale sections as noindex mirrors, so they stay out of its sitemap.
+  const entries = IS_US
+    ? allEntries.filter((e) => !isLocalePath(new URL(e.loc).pathname))
+    : allEntries;
+
+  const alternateLinks = (loc: string) =>
+    hreflangAlternates(new URL(loc).pathname)
+      .map(
+        (a) =>
+          `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}"/>\n`,
+      )
+      .join("");
+
   const body = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${entries
   .map(
     (e) => `  <url>
     <loc>${e.loc}</loc>
-${e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : ""}    <changefreq>${e.changefreq}</changefreq>
+${alternateLinks(e.loc)}${e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : ""}    <changefreq>${e.changefreq}</changefreq>
     <priority>${e.priority}</priority>
   </url>`,
   )

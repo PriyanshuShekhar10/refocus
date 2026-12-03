@@ -1,8 +1,11 @@
 ---
+import { SITE_HOST } from "../lib/site";
+import { APP_URL } from "../lib/config";
+const APP_HOST = new URL(APP_URL).host;
 import ContentPage from "../layouts/ContentPage.astro";
 import { ORG_EMAIL } from "../lib/seo";
 
-const site = "https://refocus.co.in";
+import { SITE_URL as site } from "../lib/site";
 const UPDATED = "2026-09-28";
 const mailto = `mailto:${ORG_EMAIL}`;
 const title = "Terms & Conditions";
@@ -32,8 +35,8 @@ const jsonLd = [
   <p>
     These Terms &amp; Conditions ("Terms") are an agreement between you and
     Refocus. They cover the Refocus iOS app, the website
-    (<a href="https://refocus.co.in">refocus.co.in</a>), and the product
-    (<a href="https://dashboard.refocus.co.in">dashboard.refocus.co.in</a>)
+    (<a href={site}>{SITE_HOST}</a>), and the product
+    (<a href={APP_URL}>{APP_HOST}</a>)
     (together, the "Service"). By creating an account or using the Service, you
     agree to these Terms and to the <a href="/privacy">Privacy Policy</a>. If
     you do not agree, do not use Refocus.

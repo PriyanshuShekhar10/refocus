@@ -7,7 +7,8 @@
  */
 import { readFile } from "node:fs/promises";
 
-const HOST = "refocus.co.in";
+// Host of the site that was just built (refocus.co.in or joinrefocus.com).
+const HOST = new URL(process.env.PUBLIC_SITE_URL || "https://refocus.co.in").host;
 const KEY = "e207bf232060ebe4f39636a5efe75c59"; // public/<KEY>.txt proves ownership; not a secret
 const hoursArg = process.argv.indexOf("--hours");
 const HOURS = hoursArg > -1 ? Number(process.argv[hoursArg + 1]) : 48;

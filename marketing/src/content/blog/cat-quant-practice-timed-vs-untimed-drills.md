@@ -47,7 +47,7 @@ To make the most out of untimed practice, consider the following:
 
 Ultimately, the best approach depends on your personal study style and comfort level. Many successful aspirants prepare for the CAT by integrating both timed sets and untimed drills into their study routine. Here are some tips:
 - **Track Your Progress**: Keep a study journal to document your performance on both timed and untimed practices. This will help you understand which format yields better results for you.
-- **Adapt and Evolve**: As your comfort with quant increases, you may find that you can shift more towards timed practices. Be flexible and adjust your strategy based on your ongoing performance in mocks and practice tests.
+- **Adapt and Evolve**: As your comfort with quant increases, you may find that you can shift more toward timed practices. Be flexible and adjust your strategy based on your ongoing performance in mocks and practice tests.
 - **Use Resources Wisely**: The [NTA's official CAT site](https://iimcat.ac.in/) offers a range of resources, including mock tests and sample papers, which can be extremely helpful for both timed and untimed practice.
 
 ## Conclusion

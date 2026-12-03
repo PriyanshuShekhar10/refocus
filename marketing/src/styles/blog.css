@@ -1283,6 +1283,12 @@ body:has(.blog) {
   text-align: center;
 }
 
+.site-foot-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ───────── compact footer (locale pages) ───────── */
 .blog-foot {
   max-width: 760px;

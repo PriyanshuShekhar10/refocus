@@ -34,7 +34,7 @@ For those with unpredictable schedules, flexibility is vital. Have a "go-to" lis
 
 ## Avoiding Burnout: Recognizing and Recovering from Overload
 
-Nursing professionals often face the challenge of juggling demanding work hours with the need to continue their education. The risk of burnout is high, and recognizing its early signs is crucial in preventing long-term exhaustion. Common indicators include persistent fatigue, irritability, difficulty concentrating, and a noticeable decline in work-life balance. If you find yourself losing focus more frequently, experiencing mood swings, or feeling overwhelmed at the thought of studying, these may be signs that you're headed towards burnout.
+Nursing professionals often face the challenge of juggling demanding work hours with the need to continue their education. The risk of burnout is high, and recognizing its early signs is crucial in preventing long-term exhaustion. Common indicators include persistent fatigue, irritability, difficulty concentrating, and a noticeable decline in work-life balance. If you find yourself losing focus more frequently, experiencing mood swings, or feeling overwhelmed at the thought of studying, these may be signs that you're headed toward burnout.
 
 Recovery begins with acknowledging these signs and taking proactive steps to address them. It might seem counterintuitive, but allowing yourself rest can significantly enhance productivity. Prioritize sleep, as it is the foundation of effective recovery and cognitive function. Consider implementing short relaxation techniques such as deep breathing or meditation during your breaks. These practices can help clear your mind and reduce stress, making it easier to absorb new information when you do study.
 

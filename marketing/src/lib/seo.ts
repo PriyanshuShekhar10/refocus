@@ -1,6 +1,8 @@
 // Central SEO constants + JSON-LD helpers for the marketing site.
 
-export const SITE_URL = "https://refocus.co.in";
+import { SITE_URL } from "./site";
+
+export { SITE_URL };
 export const SITE_NAME = "Refocus";
 export const ORG_EMAIL = "hello@refocus.co.in";
 

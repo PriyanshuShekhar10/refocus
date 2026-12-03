@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { SITE_URL } from "../lib/seo";
+import { APP_URL } from "../lib/config";
 import { categoryLabel } from "../lib/categories";
 
 /**
@@ -36,7 +37,7 @@ export const GET: APIRoute = async () => {
     "",
     "> Refocus is a free virtual co-working and body doubling platform. You book a timed focus session, get paired with an accountability partner, share your goal, work side by side on camera with a synced timer, and check in at the end. Built for students, remote workers, people with ADHD, and anyone who struggles to start alone.",
     "",
-    `Sign up free: https://dashboard.refocus.co.in/auth/sign-up · Contact: hello@refocus.co.in`,
+    `Sign up free: ${APP_URL}/auth/sign-up · Contact: hello@refocus.co.in`,
     "",
     "## Key pages",
     "",

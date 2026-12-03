@@ -1,3 +1,5 @@
+import { PRIMARY_ORIGIN, US_ORIGIN } from "./site";
+
 export type Locale = "en" | "id" | "fil" | "vi" | "de";
 
 export const DEFAULT_LOCALE: Locale = "en";
@@ -21,57 +23,82 @@ export function localePath(locale: Locale, path: string): string {
   return `${prefix}${normalized}`;
 }
 
-/** hreflang alternates for pages that exist in multiple locales. */
-export function hreflangAlternates(path: string): { hreflang: string; href: string }[] {
-  const site = "https://refocus.co.in";
+export type HreflangAlternate = { hreflang: string; href: string };
 
-  // Blog hubs (all locales with a blog index).
-  if (path === "/blog" || path.endsWith("/blog")) {
+const LOCALE_PREFIX_RE = /^\/(id|fil|vi|de)(\/|$)/;
+
+/** True for paths inside a non-English section (/id, /fil, /vi, /de). */
+export function isLocalePath(path: string): boolean {
+  return LOCALE_PREFIX_RE.test(path);
+}
+
+/**
+ * English pages that have a human-written Indonesian twin under /id.
+ * Both sides of each pair carry the same hreflang cluster.
+ */
+const ID_PAIRED_PATHS = new Set([
+  "/",
+  "/features",
+  "/pricing",
+  "/body-doubling",
+  "/virtual-coworking",
+  "/focus-room",
+  "/study-with-me",
+]);
+
+/** Absolute URL in the house style: "https://x/" for home, no trailing slash elsewhere. */
+function abs(origin: string, path: string): string {
+  return path === "/" ? `${origin}/` : `${origin}${path}`;
+}
+
+function englishCluster(enPath: string): HreflangAlternate[] {
+  const out: HreflangAlternate[] = [
+    { hreflang: "en", href: abs(PRIMARY_ORIGIN, enPath) },
+    { hreflang: "en-US", href: abs(US_ORIGIN, enPath) },
+  ];
+  if (ID_PAIRED_PATHS.has(enPath)) {
+    out.push({ hreflang: "id", href: abs(PRIMARY_ORIGIN, localePath("id", enPath)) });
+  }
+  out.push({ hreflang: "x-default", href: abs(PRIMARY_ORIGIN, enPath) });
+  return out;
+}
+
+/**
+ * hreflang cluster for a page, identical on every URL in the cluster and on
+ * both domains (refocus.co.in = en + x-default, joinrefocus.com = en-US).
+ *
+ * - English pages (served on both domains): en / en-US / x-default, plus the
+ *   /id twin where one exists.
+ * - Blog hubs: every locale's blog index + en-US.
+ * - /id money pages: same cluster as their English twin.
+ * - Other locale-only pages (locale posts, /fil /vi /de hubs): none — they
+ *   have no equivalent in another language/region.
+ *
+ * Callers must not emit these on noindex pages; Base.astro handles that.
+ */
+export function hreflangAlternates(path: string): HreflangAlternate[] {
+  const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
+
+  if (normalized === "/blog" || /^\/(id|fil|vi|de)\/blog$/.test(normalized)) {
     return [
-      { hreflang: "en", href: `${site}/blog` },
-      { hreflang: "id", href: `${site}/id/blog` },
-      { hreflang: "fil", href: `${site}/fil/blog` },
-      { hreflang: "vi", href: `${site}/vi/blog` },
-      { hreflang: "de", href: `${site}/de/blog` },
-      { hreflang: "x-default", href: `${site}/blog` },
+      { hreflang: "en", href: `${PRIMARY_ORIGIN}/blog` },
+      { hreflang: "en-US", href: `${US_ORIGIN}/blog` },
+      { hreflang: "id", href: `${PRIMARY_ORIGIN}/id/blog` },
+      { hreflang: "fil", href: `${PRIMARY_ORIGIN}/fil/blog` },
+      { hreflang: "vi", href: `${PRIMARY_ORIGIN}/vi/blog` },
+      { hreflang: "de", href: `${PRIMARY_ORIGIN}/de/blog` },
+      { hreflang: "x-default", href: `${PRIMARY_ORIGIN}/blog` },
     ];
   }
 
-  // Indonesian money pages ↔ English equivalents.
-  if (path.startsWith("/id")) {
-    const enPath = path.replace(/^\/id/, "") || "/";
-    return [
-      { hreflang: "en", href: `${site}${enPath}` },
-      { hreflang: "id", href: `${site}${path}` },
-      { hreflang: "x-default", href: `${site}${enPath}` },
-    ];
+  if (normalized === "/id" || normalized.startsWith("/id/")) {
+    const enPath = normalized.replace(/^\/id/, "") || "/";
+    return ID_PAIRED_PATHS.has(enPath) ? englishCluster(enPath) : [];
   }
 
-  // Filipino blog-first locale (no money-page pairs yet).
-  if (path.startsWith("/fil")) {
-    return [
-      { hreflang: "fil", href: `${site}${path}` },
-      { hreflang: "x-default", href: `${site}/` },
-    ];
-  }
+  if (isLocalePath(normalized)) return [];
 
-  // Vietnamese blog-first locale.
-  if (path.startsWith("/vi")) {
-    return [
-      { hreflang: "vi", href: `${site}${path}` },
-      { hreflang: "x-default", href: `${site}/` },
-    ];
-  }
-
-  // German blog-first locale.
-  if (path.startsWith("/de")) {
-    return [
-      { hreflang: "de", href: `${site}${path}` },
-      { hreflang: "x-default", href: `${site}/` },
-    ];
-  }
-
-  return [{ hreflang: "en", href: `${site}${path}` }, { hreflang: "x-default", href: `${site}${path}` }];
+  return englishCluster(normalized);
 }
 
 /** Short copy for /id/ money pages (human-reviewed, not auto-translated blog). */

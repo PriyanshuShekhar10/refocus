@@ -1,8 +1,11 @@
 ---
+import { SITE_HOST } from "../lib/site";
+import { APP_URL } from "../lib/config";
+const APP_HOST = new URL(APP_URL).host;
 import ContentPage from "../layouts/ContentPage.astro";
 import { ORG_EMAIL } from "../lib/seo";
 
-const site = "https://refocus.co.in";
+import { SITE_URL as site } from "../lib/site";
 const UPDATED = "2026-09-28";
 const mailto = `mailto:${ORG_EMAIL}`;
 const title = "Privacy Policy";
@@ -32,8 +35,8 @@ const jsonLd = [
   <p>
     This Privacy Policy explains how Refocus ("we", "us") collects, uses, and
     shares information when you use the Refocus iOS app, the website
-    (<a href="https://refocus.co.in">refocus.co.in</a>), and the product
-    (<a href="https://dashboard.refocus.co.in">dashboard.refocus.co.in</a>).
+    (<a href={site}>{SITE_HOST}</a>), and the product
+    (<a href={APP_URL}>{APP_HOST}</a>).
   </p>
 
   <p class="contact-lead">
@@ -142,8 +145,8 @@ const jsonLd = [
   <h2>Cookies</h2>
   <p>
     The website uses cookies for authentication and analytics. Because
-    <code>refocus.co.in</code> and <code>dashboard.refocus.co.in</code> share
-    sign-in, an authentication cookie is scoped to <code>.refocus.co.in</code>.
+    <code>{SITE_HOST}</code> and <code>{APP_HOST}</code> share
+    sign-in, an authentication cookie is scoped to <code>.{SITE_HOST}</code>.
     You can control cookies in your browser. Blocking some of them can affect
     sign-in.
   </p>

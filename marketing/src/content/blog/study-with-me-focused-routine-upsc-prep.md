@@ -21,7 +21,7 @@ While it might seem counterintuitive to study with others when you’re physical
 Here are some practical steps to set up effective online study sessions:
 - **Schedule Regular Study Hours**: Commit to specific times when all participants will join. This could be early mornings or late evenings, depending on your personal preferences. Setting a routine helps condition your mind for study at those times.
 - **Use the Pomodoro Technique**: During these sessions, implement the Pomodoro Technique. Work for 25 minutes, then take a 5-minute break. This keeps your mind fresh and focused. After four cycles, take a longer break of 15-30 minutes.
-- **Set Daily Goals**: Before each session, discuss your goals for the day. This could be completing a reading, solving a set of problems, or taking a mock test. Knowing that others are working towards their goals can spur you to stay focused on yours.
+- **Set Daily Goals**: Before each session, discuss your goals for the day. This could be completing a reading, solving a set of problems, or taking a mock test. Knowing that others are working toward their goals can spur you to stay focused on yours.
 
 ## Practical Tactics for Focused Study Sessions
 

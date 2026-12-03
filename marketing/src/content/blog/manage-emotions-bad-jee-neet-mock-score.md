@@ -56,7 +56,7 @@ Shift your perspective from focusing solely on the scores to valuing the learnin
 
 Experiencing a bad score on your JEE or NEET mock test is disheartening, but it’s crucial to remember that such setbacks are part of the preparation process. By recognizing your emotions, analyzing your mistakes, setting realistic goals, engaging in constructive activities, seeking support, and reframing your mindset, you can bounce back stronger.
 
-You’ll find that understanding the ups and downs of your preparation will not only help you stay focused but also build resilience for the challenges ahead. Embrace each step as part of your journey towards success.
+You’ll find that understanding the ups and downs of your preparation will not only help you stay focused but also build resilience for the challenges ahead. Embrace each step as part of your journey toward success.
 
 ## Further reading
 

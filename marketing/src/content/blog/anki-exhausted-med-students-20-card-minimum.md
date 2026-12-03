@@ -30,7 +30,7 @@ Remember, the 20-card minimum isn't a compromise on your learning journey but a 
 
 After a grueling 12-hour shift, the comfort of home can often become a double-edged sword for med students. Shared living spaces mean shared distractions—whether it’s a family member watching TV or a roommate chatting on the phone. Yet, carving out a focused study environment is crucial, especially when you’ve committed to tackling your 20-card minimum on [Anki](https://www.ankiweb.net/).
 
-To start, investing in a good pair of noise-cancelling headphones can be a lifesaver. They not only block out ambient noise but also signal to others that you’re in study mode. If headphones aren't your preference, a white noise app can create a consistent audio backdrop that helps drown out unpredictable sounds. Choose soothing sounds like rain or ocean waves that won’t compete for your cognitive resources.
+To start, investing in a good pair of noise-canceling headphones can be a lifesaver. They not only block out ambient noise but also signal to others that you’re in study mode. If headphones aren't your preference, a white noise app can create a consistent audio backdrop that helps drown out unpredictable sounds. Choose soothing sounds like rain or ocean waves that won’t compete for your cognitive resources.
 
 Next, set clear boundaries with those you live with. This doesn't mean creating an unapproachable atmosphere, but rather communicating your need for brief, uninterrupted blocks of time. A simple sign on your door or a brief conversation can notify others of your study period. Let them know that even a 20-minute session can make a significant difference in your day.
 

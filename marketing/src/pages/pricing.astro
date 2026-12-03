@@ -1,4 +1,5 @@
 ---
+import { SITE_HOST } from "../lib/site";
 import Base from "../layouts/Base.astro";
 import Navbar from "../components/Navbar";
 import BlueCta from "../components/site/BlueCta.astro";
@@ -160,7 +161,7 @@ const updatedLabel = new Date(UPDATED).toLocaleDateString("en-US", {
         <p class="blog-lede">
           Join focus sessions and get matched with a partner at $0. No card, no
           weekly cap during this free period — just sit down and start. Short
-          summary: <a href="/free">refocus.co.in/free</a>.
+          summary: <a href="/free">{SITE_HOST}/free</a>.
         </p>
 
         <div class="pricing-card-wrap">

@@ -32,7 +32,7 @@ For career switchers balancing portfolio work and family commitments, early morn
 
 Start by identifying your natural energy peaks. Some find morning hours ideal for fresh thinking and creativity, while others thrive at night. If mornings fit your rhythm, set an early alarm and capitalize on the hour before the household wakes. This period can be ideal for brainstorming ideas or tackling complex tasks when your mind is at its freshest.
 
-For night owls, post-dinner hours might be your golden window. After the family settles down, allocate time for focused work. Use tools like noise-cancelling headphones to create a personal cocoon of concentration. Keep a dedicated workspace with minimal distractions to maximize efficiency.
+For night owls, post-dinner hours might be your golden window. After the family settles down, allocate time for focused work. Use tools like noise-canceling headphones to create a personal cocoon of concentration. Keep a dedicated workspace with minimal distractions to maximize efficiency.
 
 Avoid overextending yourself; the goal is sustainable productivity, not burnout. Limit these sessions to 1-2 hours to ensure you maintain energy for family engagements and personal well-being. Experiment with these blocks over a few weeks to identify patterns that best suit your lifestyle.
 

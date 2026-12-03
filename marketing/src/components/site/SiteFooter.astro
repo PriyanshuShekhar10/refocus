@@ -2,6 +2,7 @@
 // Blue site footer, same links and look as the homepage Footer.tsx.
 import MascotMark from "./MascotMark.astro";
 import { url } from "../../lib/config";
+import { IS_US, US_ORIGIN } from "../../lib/site";
 
 const cols = [
   {
@@ -67,6 +68,16 @@ const cols = [
         ))
       }
     </div>
-    <div class="site-foot-meta">v0.4.2 · made for deep work</div>
+    <div class="site-foot-meta">
+      v0.4.2 · made for deep work
+      {
+        !IS_US && (
+          <>
+            {" · "}
+            <a href={`${US_ORIGIN}/`}>In the US? Visit joinrefocus.com</a>
+          </>
+        )
+      }
+    </div>
   </div>
 </footer>

@@ -8,7 +8,7 @@ author: "Refocus Team"
 draft: false
 ---
 
-The quiet of an early morning can be both a comforting and daunting companion. As the clock ticks towards 8 AM, you find yourself in the familiar setting of your study space, a freshly brewed cup of coffee steaming by your side. This is the time you've carved out for yourself, a sacred 90-minute block dedicated to diving into the depths of your dissertation. The screen glows softly in the gentle morning light, the document's title at the top, and underneath, the intimidating expanse of a blank page. It beckons you, challenging yet inviting.
+The quiet of an early morning can be both a comforting and daunting companion. As the clock ticks toward 8 AM, you find yourself in the familiar setting of your study space, a freshly brewed cup of coffee steaming by your side. This is the time you've carved out for yourself, a sacred 90-minute block dedicated to diving into the depths of your dissertation. The screen glows softly in the gentle morning light, the document's title at the top, and underneath, the intimidating expanse of a blank page. It beckons you, challenging yet inviting.
 
 If you're new to the idea, see our guide to [virtual coworking](https://refocus.co.in/virtual-coworking).
 

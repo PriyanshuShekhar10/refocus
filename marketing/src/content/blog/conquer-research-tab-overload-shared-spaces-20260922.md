@@ -38,7 +38,7 @@ While the muse may seem elusive in a bustling environment, structured writing sp
 
 ## Recognize and Recover from Research Overwhelm
 
-Writers, especially in shared living environments, often find themselves buried under a mountain of open research tabs. Each tab promises a piece of the puzzle, yet together they can create a labyrinth with no clear exit. This overwhelming sensation often leads to paralysis, where the writing process stalls, replaced by an unproductive spiral of endless reading and note-taking. Recognizing the signs of research overwhelm is the first step towards recovery.
+Writers, especially in shared living environments, often find themselves buried under a mountain of open research tabs. Each tab promises a piece of the puzzle, yet together they can create a labyrinth with no clear exit. This overwhelming sensation often leads to paralysis, where the writing process stalls, replaced by an unproductive spiral of endless reading and note-taking. Recognizing the signs of research overwhelm is the first step toward recovery.
 
 The moment you find yourself skimming through tabs without a clear purpose, or when your writing session has been derailed by the need to "just check one more thing," it's time to pause. Begin by closing or bookmarking tabs that aren't immediately relevant to your current writing goal. Relinquishing these distractions can feel counterintuitive, but it is essential to maintain forward momentum. Organize your remaining resources into a prioritized list based on their relevance to your writing session's objective.
 

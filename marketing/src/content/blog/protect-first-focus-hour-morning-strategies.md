@@ -51,4 +51,4 @@ Having a clear plan for your first task can minimize decision fatigue. Here’s 
 
 By intentionally protecting your first focus hour after waking up, you can significantly enhance your productivity for the rest of the day. Utilize techniques such as digital detox, creating an optimized work environment, and employing accountability strategies to keep you on track. For more insights into improving focus and productivity, consider exploring resources like [Cal Newport's blog](https://www.calnewport.com/blog/) for strategies on deep work, or [James Clear's insights](https://jamesclear.com/atomic-habits) on habit formation.
 
-Start implementing these tactics tomorrow morning, and take the first step towards a more productive day.
+Start implementing these tactics tomorrow morning, and take the first step toward a more productive day.
