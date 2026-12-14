@@ -26,3 +26,8 @@ export function sessionTasksChannel(sessionId: string) {
 export function sessionAlertsChannel(sessionId: string) {
   return `session:${sessionId}:alerts`;
 }
+
+/** Community check-ins feed: new/deleted posts and like/comment counts (ids and numbers only). */
+export function communityFeedChannel() {
+  return "community:feed";
+}

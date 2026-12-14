@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
+import { publishUserEvent } from "@/lib/userEvents";
 import { ObjectId } from "mongodb";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/ratelimit";
 import { requireVerifiedEmail } from "@/lib/requireVerifiedEmail";
@@ -104,6 +105,10 @@ export async function POST(req: NextRequest) {
   );
 
   if (result.upsertedCount > 0) {
+    await publishUserEvent([to_user_id], "friend-request:new", {
+      id: String(result.upsertedId),
+      from_user_id: currentUserId,
+    });
     after(() =>
       notifyFriendRequestPush({
         toUserId: to_user_id,

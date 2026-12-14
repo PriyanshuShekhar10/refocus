@@ -68,7 +68,6 @@ async function loadUsersById(
       name: 1,
       firstname: 1,
       lastname: 1,
-      email: 1,
       username: 1,
       about: 1,
       image: 1,
@@ -82,7 +81,8 @@ async function loadUsersById(
       String(u._id),
       {
         id: String(u._id),
-        email: u.email ?? null,
+        // Never broadcast emails: sessions:updates goes to every signed-in user.
+        email: null,
         firstname:
           u.firstname ?? (u.name ? String(u.name).split(" ")[0] : null),
         lastname: u.lastname ?? null,

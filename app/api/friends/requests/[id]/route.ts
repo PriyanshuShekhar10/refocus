@@ -6,6 +6,7 @@ import { ObjectId } from "mongodb";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/ratelimit";
 import { requireVerifiedEmail } from "@/lib/requireVerifiedEmail";
 import { areUsersBlocked } from "@/lib/blocking";
+import { publishUserEvent } from "@/lib/userEvents";
 
 export async function POST(
   req: NextRequest,
@@ -73,6 +74,14 @@ export async function POST(
     return NextResponse.json({ error: "Request already responded to" }, { status: 409 });
   }
 
+  const fromUserId = String(result.from_user_id);
+  await publishUserEvent([fromUserId, userId], "friend-request:update", {
+    id,
+    status: nextStatus,
+    from_user_id: fromUserId,
+    to_user_id: userId,
+  });
+
   return NextResponse.json({ ok: true });
 }
 
@@ -95,13 +104,19 @@ export async function DELETE(
   }
 
   const db = await getDb();
-  const result = await db.collection("friend_requests").deleteOne({
+  const removed = await db.collection("friend_requests").findOneAndDelete({
     _id: new ObjectId(id),
     from_user_id: userId,
     status: "pending",
   });
-  if (result.deletedCount === 0) {
+  if (!removed) {
     return NextResponse.json({ error: "Request not found" }, { status: 404 });
   }
+  await publishUserEvent([String(removed.to_user_id), userId], "friend-request:update", {
+    id,
+    status: "withdrawn",
+    from_user_id: userId,
+    to_user_id: String(removed.to_user_id),
+  });
   return NextResponse.json({ ok: true });
 }

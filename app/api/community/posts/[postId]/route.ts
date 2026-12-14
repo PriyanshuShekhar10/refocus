@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publishCommunityEvent } from "@/lib/communityRealtime";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
@@ -42,6 +43,7 @@ export async function DELETE(
     { _id: new ObjectId(postId) },
     { $set: { deletedAt: new Date() } }
   );
+  await publishCommunityEvent("post:deleted", { postId });
 
   return NextResponse.json({ ok: true });
 }

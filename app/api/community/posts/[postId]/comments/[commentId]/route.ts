@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publishCommentCount } from "@/lib/communityRealtime";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
@@ -46,6 +47,7 @@ export async function DELETE(
     { _id: new ObjectId(commentId) },
     { $set: { deletedAt: new Date() } },
   );
+  await publishCommentCount(db, postId);
 
   return NextResponse.json({ ok: true });
 }

@@ -7,6 +7,7 @@ import { checkRateLimit, rateLimitedResponse } from "@/lib/ratelimit";
 import { chatChannel } from "@/lib/sse";
 import { broadcastEvent } from "@/lib/broadcaster";
 import { requireVerifiedEmail } from "@/lib/requireVerifiedEmail";
+import { publishUserEvent } from "@/lib/userEvents";
 
 // DELETE /api/friends/:friendId — remove an existing friendship.
 // Idempotent in spirit but returns 404 when no accepted relation exists so the
@@ -49,6 +50,9 @@ export async function DELETE(
 
   if (result.deletedCount === 0)
     return NextResponse.json({ error: "Not friends" }, { status: 404 });
+
+  await publishUserEvent([currentUserId], "friend:removed", { friendId });
+  await publishUserEvent([friendId], "friend:removed", { friendId: currentUserId });
 
   // Cancel any still-pending session requests between the pair. After
   // unfriending, neither side should be able to accept them, and the

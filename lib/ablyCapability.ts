@@ -5,6 +5,7 @@ import {
   sessionAlertsChannel,
   sessionsChannel,
   sessionTasksChannel,
+  communityFeedChannel,
   userChannel,
   welcomeBoardChannel,
 } from "@/lib/realtimeChannels";
@@ -49,6 +50,7 @@ export async function buildAblyCapability(
     [userChannel(userId)]: subscribe,
     [sessionsChannel()]: subscribe,
     [welcomeBoardChannel()]: subscribe,
+    [communityFeedChannel()]: subscribe,
   };
   for (const f of friendships) {
     const other = String(f.from_user_id) === userId ? String(f.to_user_id) : String(f.from_user_id);

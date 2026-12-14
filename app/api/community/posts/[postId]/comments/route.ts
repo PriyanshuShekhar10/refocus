@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
+import { publishCommentCount } from "@/lib/communityRealtime";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
@@ -155,6 +156,7 @@ export async function POST(
   };
 
   const result = await db.collection("community_comments").insertOne(comment);
+  await publishCommentCount(db, postId);
 
   // Fetch author info
   const author = (await db

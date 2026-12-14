@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publishCommunityEvent } from "@/lib/communityRealtime";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
@@ -55,6 +56,7 @@ export async function POST(
       .collection("community_likes")
       .countDocuments({ postId: new ObjectId(postId) });
 
+    await publishCommunityEvent("post:counts", { postId, likesCount });
     return NextResponse.json({ liked: false, likesCount });
   } else {
     // Like
@@ -68,6 +70,7 @@ export async function POST(
       .collection("community_likes")
       .countDocuments({ postId: new ObjectId(postId) });
 
+    await publishCommunityEvent("post:counts", { postId, likesCount });
     return NextResponse.json({ liked: true, likesCount });
   }
 }

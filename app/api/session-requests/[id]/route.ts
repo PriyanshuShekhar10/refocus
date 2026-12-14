@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { broadcastEvent } from "@/lib/broadcaster";
+import { publishUserEvent } from "@/lib/userEvents";
 import { chatChannel } from "@/lib/realtimeChannels";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/ratelimit";
 import { DURATION_OPTIONS, type DurationMin } from "@/constants/calendar";
@@ -164,6 +165,11 @@ export async function POST(
           payload: { id: String(reqDoc._id), status: "declined" as const },
         };
         await broadcastEvent(channel, event);
+    await publishUserEvent(
+      [String(reqDoc.from_user_id), String(reqDoc.to_user_id)],
+      event.type,
+      event.payload,
+    );
       } catch {
         // ignore — best effort
       }
@@ -252,6 +258,11 @@ export async function POST(
       payload: { id: String(reqDoc._id), status: nextStatus },
     };
     await broadcastEvent(channel, event);
+    await publishUserEvent(
+      [String(reqDoc.from_user_id), String(reqDoc.to_user_id)],
+      event.type,
+      event.payload,
+    );
   } catch {
     // ignore — best effort
   }
@@ -307,6 +318,11 @@ export async function DELETE(
       payload: { id: String(reqDoc._id), status: "cancelled" },
     };
     await broadcastEvent(channel, event);
+    await publishUserEvent(
+      [String(reqDoc.from_user_id), String(reqDoc.to_user_id)],
+      event.type,
+      event.payload,
+    );
   } catch {}
 
   return NextResponse.json({ ok: true });

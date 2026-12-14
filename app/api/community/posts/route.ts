@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
+import { publishCommunityEvent } from "@/lib/communityRealtime";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
@@ -198,6 +199,7 @@ export async function POST(req: NextRequest) {
   };
 
   const result = await db.collection("community_posts").insertOne(post);
+  await publishCommunityEvent("post:new", { postId: String(result.insertedId) });
 
   // Fetch author info
   const author = (await db

@@ -1,5 +1,6 @@
 import { Db } from "mongodb";
 import { broadcastEvent } from "./broadcaster";
+import { publishUserEvent } from "./userEvents";
 import { chatChannel, userChannel } from "./sse";
 import { hasSessionOverlap } from "./sessionOverlap";
 import {
@@ -129,6 +130,10 @@ export async function createSessionRequest(params: {
   await broadcastEvent(userChannel(friendId), {
     type: "unread:inc",
     payload: { friendId: currentUserId, delta: 1 },
+  });
+  await publishUserEvent([friendId], "session-request:new", {
+    id: String(sr.insertedId),
+    from_user_id: currentUserId,
   });
 
   void notifySessionRequestPush({
