@@ -1,4 +1,4 @@
-import { PRIMARY_ORIGIN, US_ORIGIN } from "./site";
+import { PRIMARY_ORIGIN } from "./site";
 
 export type Locale = "en" | "id" | "fil" | "vi" | "de";
 
@@ -54,7 +54,6 @@ function abs(origin: string, path: string): string {
 function englishCluster(enPath: string): HreflangAlternate[] {
   const out: HreflangAlternate[] = [
     { hreflang: "en", href: abs(PRIMARY_ORIGIN, enPath) },
-    { hreflang: "en-US", href: abs(US_ORIGIN, enPath) },
   ];
   if (ID_PAIRED_PATHS.has(enPath)) {
     out.push({ hreflang: "id", href: abs(PRIMARY_ORIGIN, localePath("id", enPath)) });
@@ -64,12 +63,12 @@ function englishCluster(enPath: string): HreflangAlternate[] {
 }
 
 /**
- * hreflang cluster for a page, identical on every URL in the cluster and on
- * both domains (refocus.co.in = en + x-default, joinrefocus.com = en-US).
+ * hreflang cluster for a refocus.co.in page, identical on every URL in the
+ * cluster. joinrefocus.com is a separate site with its own content, so it is
+ * never part of a cluster (and Base.astro emits none there).
  *
- * - English pages (served on both domains): en / en-US / x-default, plus the
- *   /id twin where one exists.
- * - Blog hubs: every locale's blog index + en-US.
+ * - English pages: en / x-default, plus the /id twin where one exists.
+ * - Blog hubs: every locale's blog index.
  * - /id money pages: same cluster as their English twin.
  * - Other locale-only pages (locale posts, /fil /vi /de hubs): none — they
  *   have no equivalent in another language/region.
@@ -82,7 +81,6 @@ export function hreflangAlternates(path: string): HreflangAlternate[] {
   if (normalized === "/blog" || /^\/(id|fil|vi|de)\/blog$/.test(normalized)) {
     return [
       { hreflang: "en", href: `${PRIMARY_ORIGIN}/blog` },
-      { hreflang: "en-US", href: `${US_ORIGIN}/blog` },
       { hreflang: "id", href: `${PRIMARY_ORIGIN}/id/blog` },
       { hreflang: "fil", href: `${PRIMARY_ORIGIN}/fil/blog` },
       { hreflang: "vi", href: `${PRIMARY_ORIGIN}/vi/blog` },

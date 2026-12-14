@@ -50,10 +50,11 @@ const canonicalPath = new URL(canonical, site).pathname;
 const robots =
   IS_US && isLocalePath(canonicalPath) ? "noindex, follow" : robotsProp;
 
-// hreflang only on indexable pages; error pages never get it.
+// hreflang only on indexable pages; error pages never get it. joinrefocus.com
+// has its own content (not a translation of refocus.co.in), so it gets none.
 const NO_HREFLANG_PATHS = new Set(["/404", "/500"]);
 const hreflangAlternates =
-  /noindex/i.test(robots ?? "") || NO_HREFLANG_PATHS.has(canonicalPath)
+  IS_US || /noindex/i.test(robots ?? "") || NO_HREFLANG_PATHS.has(canonicalPath)
     ? []
     : hreflangProp.length
       ? hreflangProp
@@ -87,12 +88,16 @@ const posthogHost = (
         <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
       ))
     }
-    <link
-      rel="alternate"
-      type="application/rss+xml"
-      title="Refocus Blog"
-      href={new URL("/rss.xml", site).href}
-    />
+    {
+      !IS_US && (
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Refocus Blog"
+          href={new URL("/rss.xml", site).href}
+        />
+      )
+    }
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/icon0.svg" type="image/svg+xml" />
