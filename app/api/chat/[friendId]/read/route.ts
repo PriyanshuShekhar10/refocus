@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
-import { userChannel } from "@/lib/sse";
+import { chatChannel, userChannel } from "@/lib/sse";
 import { broadcastEvent } from "@/lib/broadcaster";
 import { areFriends } from "@/lib/friendship";
 
@@ -23,7 +23,7 @@ export async function POST(
 
   const db = await getDb();
   const now = new Date();
-  await db
+  const marked = await db
     .collection("messages")
     .updateMany(
       { from_user_id: friendId, to_user_id: currentUserId, read_at: null },
@@ -43,6 +43,14 @@ export async function POST(
     payload: { friendId, count: unread },
   };
   await broadcastEvent(userChannel(currentUserId), event);
+
+  // Read receipt for the sender, who is subscribed to the shared chat channel.
+  if (marked.modifiedCount > 0) {
+    await broadcastEvent(chatChannel(currentUserId, friendId), {
+      type: "messages:read",
+      payload: { readerId: currentUserId, readAt: now.toISOString() },
+    });
+  }
 
   return NextResponse.json({ ok: true });
 }

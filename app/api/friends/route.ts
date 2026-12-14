@@ -65,13 +65,75 @@ export async function GET(req: NextRequest) {
     pipeline.push({ $match: { _id: { $gt: cursor } } });
   }
 
-  // Fetch one extra to determine hasMore
-  pipeline.push({ $limit: limit + 1 });
+  // Without a cursor the list is ordered by latest chat activity (newest first),
+  // so every friend is loaded and ranked. With a cursor, the legacy id order is kept.
+  const byActivity = !cursor;
+  if (!byActivity) {
+    // Fetch one extra to determine hasMore
+    pipeline.push({ $limit: limit + 1 });
+  }
 
-  const aggResult = (await db
+  const allFriends = (await db
     .collection("friend_requests")
     .aggregate(pipeline)
     .toArray()) as FriendAggResult[];
+
+  // Last message and unread count per friend.
+  type ActivityAgg = {
+    _id: string;
+    at: Date;
+    type?: string;
+    content?: string | null;
+    from_user_id: string;
+    deleted?: boolean;
+    unread: number;
+  };
+  const activityById = new Map<string, ActivityAgg>();
+  const activityIds = allFriends.map((r) => r._id).filter(Boolean);
+  if (activityIds.length > 0) {
+    const activity = (await db
+      .collection("messages")
+      .aggregate([
+        {
+          $match: {
+            $or: [
+              { from_user_id: userId, to_user_id: { $in: activityIds } },
+              { to_user_id: userId, from_user_id: { $in: activityIds } },
+            ],
+          },
+        },
+        { $sort: { created_at: -1 } },
+        {
+          $group: {
+            _id: {
+              $cond: [{ $eq: ["$from_user_id", userId] }, "$to_user_id", "$from_user_id"],
+            },
+            at: { $first: "$created_at" },
+            type: { $first: "$type" },
+            content: { $first: "$content" },
+            from_user_id: { $first: "$from_user_id" },
+            deleted: { $first: "$deleted" },
+            unread: {
+              $sum: {
+                $cond: [
+                  { $and: [{ $eq: ["$to_user_id", userId] }, { $eq: [{ $ifNull: ["$read_at", null] }, null] }] },
+                  1,
+                  0,
+                ],
+              },
+            },
+          },
+        },
+      ])
+      .toArray()) as ActivityAgg[];
+    for (const a of activity) activityById.set(a._id, a);
+  }
+
+  const lastActive = (r: FriendAggResult) =>
+    new Date(activityById.get(r._id)?.at ?? r.since ?? 0).getTime();
+  const aggResult = byActivity
+    ? [...allFriends].sort((a, b) => lastActive(b) - lastActive(a))
+    : allFriends;
 
   const hasMore = aggResult.length > limit;
   const pageItems = hasMore ? aggResult.slice(0, limit) : aggResult;
@@ -128,10 +190,13 @@ export async function GET(req: NextRequest) {
       avatarUrl: user.avatarUrl ?? null,
       isAdmin: user.isAdmin ?? false,
       since: r.since ? new Date(r.since).toISOString() : undefined,
+      lastMessage: lastMessageOf(activityById.get(r._id), userId),
+      unread: activityById.get(r._id)?.unread ?? 0,
     };
   });
 
-  const nextCursor = hasMore
+  // Activity order has no stable cursor; callers wanting every friend pass a larger limit.
+  const nextCursor = hasMore && !byActivity
     ? pageItems[pageItems.length - 1]?._id ?? null
     : null;
 
@@ -142,4 +207,22 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.json({ friends, nextCursor, total });
+}
+
+function lastMessageOf(
+  a: { at: Date; type?: string; content?: string | null; from_user_id: string; deleted?: boolean } | undefined,
+  userId: string,
+) {
+  if (!a) return null;
+  const content = a.deleted
+    ? "Message deleted"
+    : a.type === "session-request"
+      ? "Session request"
+      : (a.content ?? "").slice(0, 140);
+  return {
+    content,
+    type: a.type ?? "text",
+    fromMe: a.from_user_id === userId,
+    at: new Date(a.at).toISOString(),
+  };
 }

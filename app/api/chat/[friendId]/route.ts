@@ -37,6 +37,7 @@ type MessageDoc = {
   edited_at?: Date;
   deleted?: boolean;
   deleted_at?: Date;
+  read_at?: Date | null;
 };
 
 
@@ -92,6 +93,7 @@ export async function GET(
       edited_at: m.edited_at?.toISOString() ?? null,
       deleted: Boolean(m.deleted),
       deleted_at: m.deleted_at?.toISOString() ?? null,
+      read_at: m.read_at?.toISOString() ?? null,
     })),
   });
 }
