@@ -65,6 +65,16 @@ export function UserTimezoneProvider({ children }: { children: ReactNode }) {
         const pref = data?.preferences?.timezone;
         if (cancelled) return;
         if (typeof pref === "string") apply(pref);
+        // Tell the server this device's timezone so streak days follow the
+        // person's own calendar, not IST.
+        const browserTz = getBrowserTimeZone();
+        if (data?.preferences?.detected_timezone !== browserTz) {
+          void fetch("/api/users/preferences", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ detectedTimezone: browserTz }),
+          }).catch(() => {});
+        }
       } catch {
         // keep browser default
       }

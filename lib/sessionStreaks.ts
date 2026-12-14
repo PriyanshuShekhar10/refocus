@@ -3,9 +3,33 @@
  * leaderboard, so the two never disagree on the same person's streak.
  */
 
-import { ymdInTimeZone, startOfDayInTimeZone, addDaysInTimeZone } from "@/lib/zonedTime";
+import {
+  ymdInTimeZone,
+  startOfDayInTimeZone,
+  addDaysInTimeZone,
+  isValidTimeZone,
+} from "@/lib/zonedTime";
+import { resolveUserTimeZone } from "@/lib/sessionReminders";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+export type StreakTimeZonePrefs = {
+  timezone?: string;
+  /** The device timezone the dashboard last reported, for people on "auto". */
+  detected_timezone?: string;
+} | null;
+
+/**
+ * The timezone a person's streak days are counted in: the timezone they
+ * picked, else their device's timezone, else IST.
+ */
+export function resolveStreakTimeZone(prefs?: StreakTimeZonePrefs): string {
+  const picked = prefs?.timezone;
+  if (picked && isValidTimeZone(picked)) return picked;
+  const detected = prefs?.detected_timezone;
+  if (detected && isValidTimeZone(detected)) return detected;
+  return resolveUserTimeZone(prefs ?? undefined);
+}
 
 export type StreakTotals = {
   currentStreak: number;

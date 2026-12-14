@@ -7,9 +7,12 @@ import { resolveAvatarUrl } from "@/lib/userAvatar";
 import { resolveSessionDisplayName } from "@/lib/sessionPersonalization";
 import { accumulateAttendanceStats } from "@/lib/sessionAttendanceStats";
 import { sessionParticipantIdValues } from "@/lib/sessionAttendanceQuery";
-import { resolveUserTimeZone } from "@/lib/sessionReminders";
 import { ymdInTimeZone, addDaysInTimeZone } from "@/lib/zonedTime";
-import { computeStreaksFromCompletedDays } from "@/lib/sessionStreaks";
+import {
+  computeStreaksFromCompletedDays,
+  resolveStreakTimeZone,
+  type StreakTimeZonePrefs,
+} from "@/lib/sessionStreaks";
 
 
 type SessionTypeBreakdown = Record<string, number>;
@@ -66,8 +69,8 @@ async function handleGet() {
       { _id: new ObjectId(userId) },
       { projection: { preferences: 1 } },
     );
-  const timeZone = resolveUserTimeZone(
-    userDoc?.preferences as { timezone?: string } | undefined,
+  const timeZone = resolveStreakTimeZone(
+    userDoc?.preferences as StreakTimeZonePrefs | undefined,
   );
 
   const sessions = (await db

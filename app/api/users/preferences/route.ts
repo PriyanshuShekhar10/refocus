@@ -87,7 +87,10 @@ export async function PATCH(req: NextRequest) {
   const rl = await checkRateLimit(userId, "api");
   if (!rl.success) return rateLimitedResponse(rl);
 
-  const body = (await req.json().catch(() => ({}))) as Partial<Prefs>;
+  const body = (await req.json().catch(() => ({}))) as Partial<Prefs> & {
+    /** The device's own timezone, reported by the client for streak days. */
+    detectedTimezone?: string;
+  };
   const update: Record<string, unknown> = { updatedAt: new Date() };
 
   if (
@@ -127,6 +130,14 @@ export async function PATCH(req: NextRequest) {
     } else if (isValidTimeZone(body.timezone)) {
       update["preferences.timezone"] = body.timezone;
     }
+  }
+
+  if (
+    typeof body.detectedTimezone === "string" &&
+    body.detectedTimezone.length <= 64 &&
+    isValidTimeZone(body.detectedTimezone)
+  ) {
+    update["preferences.detected_timezone"] = body.detectedTimezone;
   }
 
   if (Object.keys(update).length === 1) {

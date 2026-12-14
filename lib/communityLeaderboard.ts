@@ -5,9 +5,8 @@ import { getDb } from "@/lib/mongodb";
 import { getBlockedUserIds } from "@/lib/blocking";
 import { resolveAvatarUrl } from "@/lib/userAvatar";
 import { userDisplayName } from "@/lib/communityMentions";
-import { resolveUserTimeZone } from "@/lib/sessionReminders";
 import { ymdInTimeZone } from "@/lib/zonedTime";
-import { computeStreaksFromCompletedDays } from "@/lib/sessionStreaks";
+import { computeStreaksFromCompletedDays, resolveStreakTimeZone } from "@/lib/sessionStreaks";
 
 export type LeaderboardMember = {
   id: string;
@@ -61,7 +60,7 @@ type MemberUserDoc = {
   name?: string | null;
   avatar_url?: string | null;
   image?: string | null;
-  preferences?: { timezone?: string } | null;
+  preferences?: { timezone?: string; detected_timezone?: string } | null;
 };
 
 /**
@@ -251,7 +250,7 @@ export async function buildLeaderboard(userId: string | null): Promise<Leaderboa
 
     const agg = aggById.get(id);
     const mins = minutesById.get(id);
-    const timeZone = resolveUserTimeZone(u.preferences ?? undefined);
+    const timeZone = resolveStreakTimeZone(u.preferences);
     const completedDays = new Set(
       (agg?.starts ?? []).map((d) => ymdInTimeZone(new Date(d), timeZone)),
     );
