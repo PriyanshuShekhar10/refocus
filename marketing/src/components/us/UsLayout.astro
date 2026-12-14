@@ -1,0 +1,34 @@
+---
+// Shell for every joinrefocus.com page: Glass design, new logo, US nav/footer.
+import Base from "../../layouts/Base.astro";
+import styles from "./Homepage.module.css";
+import UsNavbar from "./UsNavbar";
+import { Footer } from "./Footer";
+
+export interface Props {
+  title: string;
+  description: string;
+  canonical: string;
+  jsonLd?: unknown[];
+}
+const { title, description, canonical, jsonLd = [] } = Astro.props;
+---
+
+<Base title={title} description={description} canonical={canonical} jsonLd={jsonLd}>
+  <Fragment slot="head">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <slot name="head" />
+  </Fragment>
+  <div id="top" class={styles.root}>
+    <UsNavbar client:idle />
+    <main>
+      <slot />
+    </main>
+    <Footer />
+  </div>
+</Base>

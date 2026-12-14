@@ -2,8 +2,8 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { SITE_URL } from "../lib/seo";
 import { CATEGORY_IDS } from "../lib/categories";
-import { IS_US } from "../lib/site";
-import { hreflangAlternates, isLocalePath } from "../lib/i18n";
+import { IS_US, US_PAGES } from "../lib/site";
+import { hreflangAlternates } from "../lib/i18n";
 
 const site = SITE_URL;
 
@@ -229,14 +229,16 @@ export const GET: APIRoute = async () => {
     ...postDeEntries,
   ];
 
-  // Each domain lists only its own indexable URLs. joinrefocus.com serves the
-  // locale sections as noindex mirrors, so they stay out of its sitemap.
+  // Each domain lists only its own URLs. joinrefocus.com serves just its own
+  // handful of pages; everything else there redirects to refocus.co.in.
+  const usPages = new Set<string>(US_PAGES);
   const entries = IS_US
-    ? allEntries.filter((e) => !isLocalePath(new URL(e.loc).pathname))
+    ? allEntries.filter((e) => usPages.has(new URL(e.loc).pathname))
     : allEntries;
 
+  // joinrefocus.com has its own content, so it never carries hreflang.
   const alternateLinks = (loc: string) =>
-    hreflangAlternates(new URL(loc).pathname)
+    (IS_US ? [] : hreflangAlternates(new URL(loc).pathname))
       .map(
         (a) =>
           `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}"/>\n`,

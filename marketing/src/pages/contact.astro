@@ -17,8 +17,15 @@ const jsonLd = [
   },
   organizationJsonLd(),
 ];
+// joinrefocus.com renders its own page (see components/us).
+import { IS_US as __IS_US } from "../lib/site";
+import UsContact from "../components/us/pages/UsContact.astro";
 ---
 
+{__IS_US ? (
+  <UsContact />
+) : (
+  <>
 <ContentPage
   title={title}
   description={description}
@@ -47,3 +54,5 @@ const jsonLd = [
     <a href="/privacy">privacy policy</a> explains what we store.
   </p>
 </ContentPage>
+  </>
+)}

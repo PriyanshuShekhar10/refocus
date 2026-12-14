@@ -1,0 +1,95 @@
+---
+import UsLayout from "../UsLayout.astro";
+import styles from "../Homepage.module.css";
+import { APP_URL } from "../../../lib/config";
+import { SITE_URL, breadcrumbJsonLd } from "../../../lib/seo";
+
+const title = "Pricing — Refocus is free for early members";
+const description =
+  "Every Refocus feature is free while we're early: unlimited body doubling sessions, partner matching and friends. No credit card.";
+
+const included = [
+  "unlimited 25, 50 and 75 minute sessions",
+  "a real partner on camera, mics muted",
+  "one shared timer, start to finish",
+  "friends, session requests and standing slots",
+  "the community board and lounge",
+  "works in any browser, plus the mobile app",
+];
+
+const jsonLd = [
+  breadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Pricing", path: "/pricing" },
+  ]),
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: "Refocus",
+    url: `${SITE_URL}/pricing`,
+    description,
+    offers: { "@type": "Offer", name: "Early member", price: "0", priceCurrency: "USD" },
+  },
+];
+---
+
+<UsLayout title={title} description={description} canonical="/pricing" jsonLd={jsonLd}>
+  <section class={styles.pageHero}>
+    <div class={styles.wrap}>
+      <span class={styles.eyebrow}>pricing</span>
+      <h1 class={styles.pageTitle}>$0 while we're early.</h1>
+      <p class={styles.pageLead}>
+        Refocus is young, and we'd rather have you in the room than behind a
+        paywall. Everything is free for early members, with no session cap.
+      </p>
+    </div>
+  </section>
+
+  <section class={styles.pageSection}>
+    <div class={`${styles.wrap} ${styles.narrow}`}>
+      <div class={styles.priceGrid}>
+        <div class={styles.winCard}>
+          <div class={styles.winTitlebar}>
+            <span class={styles.winDot}></span><span class={styles.winDot}></span>
+            <span class={styles.winLabel}>early-member.plan</span>
+          </div>
+          <div class={styles.priceBody}>
+            <span class={styles.priceName}>early member</span>
+            <span class={styles.priceAmount}>$0<small>/ month</small></span>
+            <ul class={styles.priceList}>
+              {included.map((item) => <li>{item}</li>)}
+            </ul>
+            <a href={`${APP_URL}/auth/sign-up`} class={`${styles.btn} ${styles.btnBrand} ${styles.btnLg}`}>
+              claim your spot
+            </a>
+          </div>
+        </div>
+        <div class={styles.winCard}>
+          <div class={styles.winTitlebar}>
+            <span class={styles.winDot}></span><span class={styles.winDot}></span>
+            <span class={styles.winLabel}>later.txt</span>
+          </div>
+          <div class={styles.prose}>
+            <h2>what happens later?</h2>
+            <p>
+              At some point we'll add paid plans so Refocus can keep running.
+              When that happens you'll hear it from us first, with plenty of
+              notice.
+            </p>
+            <h2>a thank-you for showing up early</h2>
+            <p>
+              We plan to offer lifetime access to early members who stick
+              around and become regulars. The people who help shape Refocus now
+              shouldn't pay for it later.
+            </p>
+            <h2>no card, no trial clock</h2>
+            <p>
+              Signing up doesn't ask for payment details, so there's nothing to
+              cancel and nothing that quietly renews.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</UsLayout>

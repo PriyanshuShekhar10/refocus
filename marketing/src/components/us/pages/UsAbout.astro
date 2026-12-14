@@ -1,0 +1,82 @@
+---
+import UsLayout from "../UsLayout.astro";
+import styles from "../Homepage.module.css";
+import { APP_URL } from "../../../lib/config";
+import { SITE_URL, ORG_EMAIL, breadcrumbJsonLd } from "../../../lib/seo";
+
+const title = "About Refocus — Why we built a body doubling app";
+const description =
+  "Refocus started from a simple observation: most of us work better when someone else is working too. Here's who we are and what we're building.";
+
+const jsonLd = [
+  breadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "About", path: "/about" },
+  ]),
+  {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: "About Refocus",
+    url: `${SITE_URL}/about`,
+    description,
+  },
+];
+---
+
+<UsLayout title={title} description={description} canonical="/about" jsonLd={jsonLd}>
+  <section class={styles.pageHero}>
+    <div class={styles.wrap}>
+      <span class={styles.eyebrow}>about</span>
+      <h1 class={styles.pageTitle}>we built the library seat we kept missing.</h1>
+      <p class={styles.pageLead}>
+        Refocus is a small team building a calmer way to get work done: short,
+        scheduled sessions next to another person who's also trying to focus.
+      </p>
+    </div>
+  </section>
+
+  <section class={styles.pageSection}>
+    <div class={`${styles.wrap} ${styles.narrow}`}>
+      <div class={styles.winCard}>
+        <div class={styles.winTitlebar}>
+          <span class={styles.winDot}></span><span class={styles.winDot}></span>
+          <span class={styles.winLabel}>our-story.md</span>
+        </div>
+        <div class={styles.prose}>
+          <h2>the problem</h2>
+          <p>
+            Working from home gave a lot of us freedom and took away the quiet
+            pressure of other people. Without a coworker at the next desk or a
+            stranger studying across the table, the hardest part of the day
+            became the first five minutes.
+          </p>
+          <h2>the idea</h2>
+          <p>
+            Psychologists and ADHD coaches have a name for the fix: body
+            doubling. Having someone present while you work makes it easier to
+            start and harder to drift. We wanted that on demand, without
+            turning it into another meeting.
+          </p>
+          <h2>what refocus is (and isn't)</h2>
+          <ul>
+            <li>It is a scheduled session with one partner and one timer.</li>
+            <li>It isn't a 24/7 lobby full of muted strangers.</li>
+            <li>It is cameras on, mics off, and a quick check-in either side.</li>
+            <li>It isn't coaching, therapy, or a productivity course.</li>
+          </ul>
+          <h2>where we are</h2>
+          <p>
+            We're early, we read every message, and members shape what we
+            build next. If something about Refocus could work better for you,
+            tell us at <a href={`mailto:${ORG_EMAIL}`}>{ORG_EMAIL}</a>.
+          </p>
+          <p>
+            <a href={`${APP_URL}/auth/sign-up`} class={`${styles.btn} ${styles.btnBrand} ${styles.btnLg}`}>
+              try a session
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</UsLayout>

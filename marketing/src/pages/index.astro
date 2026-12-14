@@ -81,8 +81,15 @@ const heroImage = {
   width: dashboardImg.width,
   height: dashboardImg.height,
 };
+// joinrefocus.com renders its own page (see components/us).
+import { IS_US as __IS_US } from "../lib/site";
+import UsHome from "../components/us/pages/UsHome.astro";
 ---
 
+{__IS_US ? (
+  <UsHome />
+) : (
+  <>
 <Base
   title={title}
   description={description}
@@ -111,3 +118,5 @@ const heroImage = {
     <Footer client:visible />
   </div>
 </Base>
+  </>
+)}

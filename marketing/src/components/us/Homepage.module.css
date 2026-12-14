@@ -1,0 +1,930 @@
+/* ─────────────────────────────────────────────────────────────
+   Refocus marketing homepage — "Glass" design
+   Design system:
+     · type: Inter (body), Pixelify Sans (labels/eyebrows), VT323 (numerals/timers)
+     · color: neutral grays, glass surfaces over a soft gray field
+     · copy: lowercase headings/labels throughout
+   ───────────────────────────────────────────────────────────── */
+
+.root {
+  --ink: #1d1d1f;
+  --ink-soft: #6e6e73;
+  --ink-mute: #86868b;
+  --line: rgba(29, 29, 31, 0.08);
+  --line-soft: rgba(29, 29, 31, 0.06);
+  --bg: #ececea;
+  --surface: #f2f2f2;
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-strong: rgba(255, 255, 255, 0.75);
+  --white: #ffffff;
+  --accent-chip: #fff3a6;
+
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: "Pixelify Sans", monospace;
+  --font-digit: "VT323", monospace;
+
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.root :global(a) {
+  color: var(--ink);
+}
+.root :global(a:hover) {
+  color: #4a4a4d;
+}
+
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 5vw, 28px);
+}
+
+/* ── shared primitives ───────────────────────────────────── */
+
+.eyebrow {
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  color: var(--ink-mute);
+  text-transform: lowercase;
+}
+
+.block {
+  padding: clamp(64px, 11vw, 112px) 0;
+  text-align: center;
+}
+
+.sectionHead {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.sectionTitle {
+  margin: 12px auto 0;
+  font-size: clamp(34px, 4vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  max-width: 20ch;
+  text-wrap: balance;
+  text-transform: lowercase;
+}
+
+.sectionSub {
+  margin: 14px auto 0;
+  max-width: 46ch;
+  color: var(--ink-soft);
+  font-size: 17px;
+  text-transform: lowercase;
+}
+
+/* window-chrome card: the little mock browser/app frame used everywhere */
+
+.winCard {
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  border-radius: 18px;
+  overflow: hidden;
+  text-align: left;
+}
+
+.winTitlebar {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line-soft);
+  position: relative;
+}
+
+.winDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(29, 29, 31, 0.25);
+}
+
+.winLabel {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+
+.winBody {
+  padding: clamp(18px, 4vw, 24px);
+}
+
+/* buttons */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  text-transform: lowercase;
+  max-width: 100%;
+  border: 0;
+  cursor: pointer;
+}
+
+.btn.btnBrand,
+.btn.btnPrimary {
+  background: var(--ink);
+  color: var(--white);
+}
+.btn.btnBrand:hover,
+.btn.btnPrimary:hover {
+  background: #3a3a3d;
+  color: var(--white);
+}
+
+.btn.btnGhost {
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.btn.btnGhost:hover {
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+}
+
+.btnLg {
+  height: 48px;
+}
+
+.freeSticker {
+  align-self: center;
+  padding: 6px 8px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-chip);
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.35);
+  border-radius: 2px;
+  line-height: 1;
+}
+
+/* ── hero ─────────────────────────────────────────────────── */
+
+.hero {
+  padding: clamp(96px, 11vw, 128px) 0 clamp(64px, 10vw, 112px);
+}
+
+.heroTop {
+  display: flex;
+  align-items: flex-start;
+}
+
+@media (min-width: 1024px) {
+  .heroTop {
+    padding-bottom: clamp(48px, 8vw, 96px);
+  }
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: clamp(48px, 6vw, 72px);
+  align-items: center;
+  width: 100%;
+}
+
+.heroLogo {
+  display: block;
+  height: clamp(48px, 6vw, 64px);
+  width: clamp(48px, 6vw, 64px);
+  margin: 0 0 20px;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(59, 125, 216, 0.25);
+}
+
+.heroTitle {
+  margin: 16px 0 0;
+  font-size: clamp(44px, 5.6vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  max-width: 12ch;
+  text-wrap: balance;
+  text-transform: lowercase;
+}
+
+.heroSub {
+  margin: 16px 0 0;
+  max-width: 36ch;
+  color: var(--ink-soft);
+  font-size: 18px;
+  text-transform: lowercase;
+}
+
+.heroCtaRow {
+  margin-top: 32px;
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.heroFoot {
+  margin: 14px 0 0;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: var(--ink-mute);
+  text-transform: lowercase;
+}
+
+.heroVisual {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  justify-self: center;
+  aspect-ratio: 1 / 0.9;
+}
+
+.heroShot {
+  position: absolute;
+  z-index: 1;
+  width: 64%;
+  aspect-ratio: 4 / 3;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #e6e6e6;
+  box-shadow: 0 24px 40px -26px rgba(0, 0, 0, 0.4);
+}
+
+.heroShotLin {
+  right: 0;
+  top: 4%;
+}
+
+.heroShotMaya {
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+}
+
+.heroShotImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.heroShotTag {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 6px 14px;
+  border-top-left-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: lowercase;
+}
+
+.heroLivePill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroLiveDigits {
+  font-family: var(--font-digit);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.taskCard {
+  position: absolute;
+  z-index: 3;
+  width: min(56%, 250px);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.3);
+}
+
+.taskCardLin {
+  left: 2%;
+  top: 16%;
+}
+
+.taskCardMaya {
+  right: 0;
+  bottom: 8%;
+}
+
+.taskCardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.taskCardWho {
+  font-size: 13px;
+  color: var(--ink-mute);
+  text-transform: lowercase;
+}
+
+.taskCardCount {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+
+.taskRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  text-transform: lowercase;
+}
+
+.taskRowDone {
+  color: var(--ink-mute);
+  text-decoration: line-through;
+}
+
+.taskBox {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--white);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.taskBoxDone {
+  background: var(--ink);
+}
+
+.mobileTaskCard {
+  position: absolute;
+  z-index: 3;
+  max-width: 62%;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  box-shadow: 0 12px 24px -16px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  text-transform: lowercase;
+}
+
+.mobileTaskDot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+}
+
+.mobileTaskLin {
+  left: 0;
+  top: 10%;
+}
+.mobileTaskMaya {
+  right: 0;
+  bottom: 6%;
+}
+
+/* ── dashboard screenshot block ──────────────────────────── */
+
+.dashboardBlock {
+  padding: clamp(40px, 6vw, 72px) 0 clamp(64px, 10vw, 112px);
+}
+
+.dashboardImg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ── sessions ─────────────────────────────────────────────── */
+
+.sessionsInner {
+  margin: 48px auto 0;
+  max-width: 900px;
+  text-align: left;
+}
+
+.lengths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.lengthCard {
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 0 0 0 transparent;
+}
+.lengthCard:hover {
+  border-color: #c4c4c0;
+}
+.lengthCardSelected {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.lcBadge {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--ink-mute);
+  min-height: 18px;
+  text-transform: lowercase;
+}
+
+.lcTime {
+  font-family: var(--font-digit);
+  font-size: 60px;
+  line-height: 0.9;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.lcUnit {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink-mute);
+}
+
+.lcName {
+  font-size: 17px;
+  font-weight: 600;
+  margin-top: 8px;
+  text-transform: lowercase;
+}
+
+.lcDesc {
+  font-size: 14px;
+  color: var(--ink-soft);
+  line-height: 1.45;
+  text-transform: lowercase;
+}
+
+.sessionAction {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.sessionActionCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-transform: lowercase;
+}
+
+.sessionActionStatus {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sessionActionHint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-mute);
+}
+
+/* ── modes / experience ──────────────────────────────────── */
+
+.modesGrid {
+  margin-top: 48px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 20px;
+  text-align: left;
+}
+
+.modeCardBody h3 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0 0 8px;
+  text-transform: lowercase;
+}
+
+.modeCardBody p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.55;
+  max-width: 44ch;
+  text-transform: lowercase;
+}
+
+/* ── why it works ─────────────────────────────────────────── */
+
+.whyInner {
+  margin: 48px auto 0;
+  max-width: 720px;
+  text-align: left;
+}
+
+.whyBody {
+  padding: clamp(20px, 5vw, 32px) clamp(18px, 5vw, 36px) clamp(24px, 5vw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.whyRow {
+  display: grid;
+  grid-template-columns: clamp(32px, 8vw, 48px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.whyNum {
+  font-family: var(--font-digit);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--ink-mute);
+}
+
+.whyTitle {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0 0 6px;
+  text-transform: lowercase;
+}
+
+.whyTitle :global(a) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: #c4c4c0;
+  text-underline-offset: 3px;
+}
+.whyTitle :global(a:hover) {
+  text-decoration-color: var(--ink);
+}
+
+.whyText {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 16px;
+  line-height: 1.6;
+  text-transform: lowercase;
+}
+
+/* ── faq ──────────────────────────────────────────────────── */
+
+.faqList {
+  margin: 40px auto 0;
+  max-width: 760px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  padding: 0;
+}
+
+.faqItem {
+  border-bottom: 1px solid var(--line);
+}
+.faqItem:last-child {
+  border-bottom: 0;
+}
+
+.faqButton {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  text-align: left;
+  font-family: inherit;
+  font-size: clamp(17px, 2.4vw, 19px);
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  text-transform: lowercase;
+}
+.faqButton:hover {
+  color: var(--ink-soft);
+}
+
+.faqIcon {
+  font-family: var(--font-pixel);
+  color: var(--ink-mute);
+}
+
+.faqPanel {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.2s ease;
+}
+.faqPanelOpen {
+  max-height: 400px;
+}
+
+.faqAnswer {
+  margin: 0;
+  padding: 0 40px 18px 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 64ch;
+  text-transform: lowercase;
+}
+
+/* ── final cta ────────────────────────────────────────────── */
+
+.finalCta {
+  text-align: center;
+  padding: clamp(72px, 12vw, 120px) 0 clamp(56px, 10vw, 96px);
+}
+
+.finalCta :global(h2) {
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  max-width: 18ch;
+  margin: 0 auto;
+  text-wrap: balance;
+  text-transform: lowercase;
+}
+
+.finalCta :global(p) {
+  margin: 14px auto 0;
+  max-width: 46ch;
+  color: var(--ink-soft);
+  font-size: 17px;
+  text-transform: lowercase;
+}
+
+.finalCtaRow {
+  margin-top: 32px;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ── footer ───────────────────────────────────────────────── */
+
+.footer {
+  position: relative;
+  z-index: 1;
+  padding: 80px 0 40px;
+}
+
+.footGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 40px 24px;
+}
+
+.footCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.footColHead {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 6px;
+  text-transform: lowercase;
+}
+
+.footCol :global(a) {
+  font-size: 16px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  text-transform: lowercase;
+}
+.footCol :global(a:hover) {
+  color: var(--ink);
+}
+
+.footMeta {
+  margin: 56px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-mute);
+}
+
+/* ── responsive ───────────────────────────────────────────── */
+
+@media (max-width: 760px) {
+  .heroVisual {
+    max-width: 420px;
+  }
+}
+
+/* ── joinrefocus.com additions: footer logo + inner pages ─────────── */
+
+.footLogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-pixel);
+  font-size: 20px;
+  text-decoration: none;
+}
+
+.pageHero {
+  padding: clamp(112px, 16vw, 160px) 0 clamp(32px, 6vw, 56px);
+  text-align: center;
+}
+
+.pageTitle {
+  margin: 12px auto 0;
+  font-size: clamp(38px, 5vw, 60px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  max-width: 18ch;
+  text-wrap: balance;
+  text-transform: lowercase;
+}
+
+.pageLead {
+  margin: 18px auto 0;
+  max-width: 56ch;
+  font-size: clamp(17px, 1.6vw, 19px);
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.pageSection {
+  padding: 0 0 clamp(56px, 9vw, 96px);
+}
+
+.narrow {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.prose {
+  padding: clamp(22px, 4vw, 36px);
+  text-align: left;
+}
+.prose h2 {
+  margin: 28px 0 8px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  text-transform: lowercase;
+}
+.prose h2:first-child {
+  margin-top: 0;
+}
+.prose p,
+.prose li {
+  color: var(--ink-soft);
+  font-size: 16.5px;
+}
+.prose ul {
+  padding-left: 1.1em;
+  margin: 8px 0 0;
+}
+.prose li + li {
+  margin-top: 6px;
+}
+
+.priceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  text-align: left;
+}
+
+.priceBody {
+  padding: clamp(22px, 4vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+}
+
+.priceName {
+  font-family: var(--font-pixel);
+  font-size: 17px;
+  color: var(--ink-mute);
+}
+
+.priceAmount {
+  font-family: var(--font-digit);
+  font-size: 72px;
+  line-height: 0.9;
+}
+.priceAmount small {
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--ink-mute);
+  margin-left: 6px;
+}
+
+.priceList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.priceList li {
+  display: flex;
+  gap: 10px;
+  color: var(--ink-soft);
+}
+.priceList li::before {
+  content: "✓";
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.contactGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  text-align: left;
+}
+.contactGrid h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+  text-transform: lowercase;
+}
+.contactGrid p {
+  margin: 0;
+  color: var(--ink-soft);
+}

@@ -1,0 +1,69 @@
+---
+import { getImage } from "astro:assets";
+import dashboardImg from "../../../assets/dashboard-real.png";
+import UsLayout from "../UsLayout.astro";
+import { Hero } from "../Hero";
+import { Sessions } from "../Sessions";
+import { Modes } from "../Modes";
+import { WhyItWorks } from "../WhyItWorks";
+import { Faq } from "../Faq";
+import { FinalCTA } from "../FinalCTA";
+import { usFaqJsonLd } from "../usFaq";
+import { SITE_URL, organizationJsonLd } from "../../../lib/seo";
+import { APP_URL } from "../../../lib/config";
+
+const title = "Refocus — Body doubling sessions to help you start and finish";
+const description =
+  "Book a 25, 50 or 75 minute session, say what you'll get done, and work on camera next to a real person until the timer ends. Free for early members.";
+
+const jsonLd = [
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Refocus", url: SITE_URL, description },
+  organizationJsonLd(),
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Refocus",
+    url: SITE_URL,
+    applicationCategory: "ProductivityApplication",
+    operatingSystem: "Web",
+    description,
+    offers: { "@type": "Offer", name: "Early member access", price: "0", priceCurrency: "USD" },
+    installUrl: `${APP_URL}/auth/sign-up`,
+  },
+  usFaqJsonLd(),
+];
+
+const heroWidths = [768, 1200, 1600, 2400];
+const heroSizes = "(max-width: 980px) 92vw, 860px";
+const [avif, webp, png] = await Promise.all(
+  (["avif", "webp", "png"] as const).map((format) =>
+    getImage({ src: dashboardImg, widths: heroWidths, format }),
+  ),
+);
+const heroImage = {
+  avifSrcset: avif.srcSet.attribute,
+  webpSrcset: webp.srcSet.attribute,
+  fallbackSrc: png.src,
+  fallbackSrcset: png.srcSet.attribute,
+  sizes: heroSizes,
+  width: dashboardImg.width,
+  height: dashboardImg.height,
+};
+---
+
+<UsLayout title={title} description={description} canonical="/" jsonLd={jsonLd}>
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    type="image/avif"
+    imagesrcset={avif.srcSet.attribute}
+    imagesizes={heroSizes}
+  />
+  <Hero client:load image={heroImage} />
+  <Modes client:visible />
+  <Sessions client:visible />
+  <WhyItWorks client:visible />
+  <Faq client:visible />
+  <FinalCTA client:visible />
+</UsLayout>

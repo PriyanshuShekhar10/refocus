@@ -24,8 +24,15 @@ const jsonLd = [
     email: "hello@refocus.co.in",
   },
 ];
+// joinrefocus.com renders its own page (see components/us).
+import { IS_US as __IS_US } from "../lib/site";
+import UsAbout from "../components/us/pages/UsAbout.astro";
 ---
 
+{__IS_US ? (
+  <UsAbout />
+) : (
+  <>
 <ContentPage
   title={title}
   description={description}
@@ -74,3 +81,5 @@ const jsonLd = [
     <a href={`${APP_URL}/auth/sign-up`}>try a session</a>.
   </p>
 </ContentPage>
+  </>
+)}

@@ -1,0 +1,71 @@
+---
+import UsLayout from "../UsLayout.astro";
+import styles from "../Homepage.module.css";
+import { PRIMARY_ORIGIN } from "../../../lib/site";
+import { SITE_URL, ORG_EMAIL } from "../../../lib/seo";
+
+const title = "Contact Refocus";
+const description =
+  "Questions about a session, your account, or working with us? Here's how to reach the Refocus team.";
+const mailto = `mailto:${ORG_EMAIL}`;
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    name: "Contact Refocus",
+    url: `${SITE_URL}/contact`,
+    description,
+  },
+];
+---
+
+<UsLayout title={title} description={description} canonical="/contact" jsonLd={jsonLd}>
+  <section class={styles.pageHero}>
+    <div class={styles.wrap}>
+      <span class={styles.eyebrow}>contact</span>
+      <h1 class={styles.pageTitle}>a real person reads this inbox.</h1>
+      <p class={styles.pageLead}>
+        Email <a href={mailto}>{ORG_EMAIL}</a> and you'll usually hear back
+        within a day.
+      </p>
+    </div>
+  </section>
+
+  <section class={styles.pageSection}>
+    <div class={`${styles.wrap} ${styles.narrow}`}>
+      <div class={styles.contactGrid}>
+        <div class={styles.winCard}>
+          <div class={styles.prose}>
+            <h3>help with a session</h3>
+            <p>Partner didn't show, video acting up, or a bug? Tell us what happened and roughly when.</p>
+          </div>
+        </div>
+        <div class={styles.winCard}>
+          <div class={styles.prose}>
+            <h3>your account and data</h3>
+            <p>
+              Ask for a copy of your data or have it removed, or use the
+              <a href={`${PRIMARY_ORIGIN}/delete-account`}>delete account</a> page.
+            </p>
+          </div>
+        </div>
+        <div class={styles.winCard}>
+          <div class={styles.prose}>
+            <h3>reporting someone</h3>
+            <p>
+              Report a member from inside the app or email us. Read the
+              <a href={`${PRIMARY_ORIGIN}/community-guidelines`}>community guidelines</a>.
+            </p>
+          </div>
+        </div>
+        <div class={styles.winCard}>
+          <div class={styles.prose}>
+            <h3>press and partnerships</h3>
+            <p>Schools, ADHD communities, coworking groups: we'd love to hear what you have in mind.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</UsLayout>

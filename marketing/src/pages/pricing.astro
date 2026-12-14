@@ -141,8 +141,15 @@ const updatedLabel = new Date(UPDATED).toLocaleDateString("en-US", {
   month: "long",
   day: "numeric",
 });
+// joinrefocus.com renders its own page (see components/us).
+import { IS_US as __IS_US } from "../lib/site";
+import UsPricing from "../components/us/pages/UsPricing.astro";
 ---
 
+{__IS_US ? (
+  <UsPricing />
+) : (
+  <>
 <Base
   title={`${title} — Refocus`}
   description={description}
@@ -288,3 +295,5 @@ const updatedLabel = new Date(UPDATED).toLocaleDateString("en-US", {
     <SiteFooter />
   </div>
 </Base>
+  </>
+)}
