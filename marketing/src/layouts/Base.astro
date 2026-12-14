@@ -82,6 +82,8 @@ const posthogHost = (
     <meta name="description" content={description} />
     {robots && <meta name="robots" content={robots} />}
     <meta name="theme-color" content={THEME_COLOR} />
+    <!-- Safari on iPhone shows its "Open in the App Store" banner. -->
+    <meta name="apple-itunes-app" content="app-id=6816637225" />
     <link rel="canonical" href={canonicalUrl} />
     {
       hreflangAlternates.map((alt) => (
