@@ -13,7 +13,7 @@ import { useHasMounted } from "@/hooks/useHasMounted";
 import { Shell } from "@/components/design";
 import { useWallpaperSurface } from "@/hooks/useWallpaperSurface";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { AdminTag } from "@/components/admin-tag";
+import { RoleTag } from "@/components/founder-tag";
 import {
   FIRST_SESSION_REQUIRED_CODE,
   FIRST_SESSION_REQUIRED_MESSAGE,
@@ -544,7 +544,7 @@ export default function Friends({ onPreviewProfile }: FriendsProps) {
                       <div className="flex min-w-0 flex-col">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="truncate text-[14.5px] font-bold text-rf-ink">{name}</span>
-                          {f.isAdmin ? <AdminTag /> : null}
+                          <RoleTag userId={f.user_id} isAdmin={f.isAdmin} />
                           {unread > 0 ? (
                             <span className="rounded-full bg-rf-primary px-[7px] font-rf-mono text-[10.5px] font-medium leading-[18px] text-white">
                               {unread} new

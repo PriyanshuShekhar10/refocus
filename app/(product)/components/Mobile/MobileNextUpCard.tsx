@@ -62,7 +62,7 @@ export function MobileNextUpCard({
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-[15px] font-extrabold text-rf-ink">
             {partner ? (
-              <VerifiedName name={partnerName} verified={partner.emailVerified} />
+              <VerifiedName name={partnerName} userId={partner.user_id} verified={partner.emailVerified} />
             ) : (
               partnerName
             )}

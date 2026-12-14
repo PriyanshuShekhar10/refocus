@@ -296,7 +296,7 @@ export function ProfilePreviewCard({
         </Avatar>
         <div className="min-w-0">
           <p className="truncate text-xl font-extrabold leading-tight tracking-[-0.02em] text-rf-ink">
-            <VerifiedName name={name} verified={detailed?.emailVerified ?? profile.emailVerified} />
+            <VerifiedName name={name} userId={detailed?.id} username={username} verified={detailed?.emailVerified ?? profile.emailVerified} />
           </p>
           <p className="mt-0.5 truncate text-[13px] text-rf-ink-mute">@{username}</p>
           {isFriend ? (

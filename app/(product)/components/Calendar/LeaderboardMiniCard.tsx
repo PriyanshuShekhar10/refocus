@@ -6,6 +6,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCommunityLeaderboard, type LeaderboardMember } from "@/hooks/useCommunityLeaderboard";
 import { communityHref } from "@/lib/dashboardTabs";
 import { cn } from "@/lib/utils";
+import { FounderTag } from "@/components/founder-tag";
+import { isFounder } from "@/constants/founder";
 
 type Ranked = LeaderboardMember & { rank: number };
 
@@ -128,6 +130,7 @@ export function LeaderboardMiniCard() {
             <span className={cn("truncate text-[13px]", m.isMe ? "font-bold" : "font-medium")}>
               {m.name}
               {m.isMe ? " (you)" : ""}
+              {isFounder(m) ? <FounderTag size="xs" className="ml-1 align-middle" /> : null}
             </span>
             <span className="text-[13px] font-bold tabular-nums">{m.s7}</span>
           </div>

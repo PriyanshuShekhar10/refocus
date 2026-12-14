@@ -12,6 +12,7 @@ import ProfileSessionHistory from "@/app/(product)/components/ProfileSessionHist
 import { getSiteUrl } from "@/lib/site";
 import { resolveAvatarUrl } from "@/lib/userAvatar";
 import { resolvePublicAttendanceForUser } from "@/lib/sessionAttendanceQuery";
+import { RoleTag } from "@/components/founder-tag";
 
 type Props = { params: Promise<{ username: string }> };
 const siteUrl = getSiteUrl();
@@ -273,6 +274,7 @@ export default async function PublicProfilePage({ params }: Props) {
                 <h1 className="text-[clamp(22px,4vw,28px)] font-extrabold leading-tight tracking-[-0.02em] text-rf-ink">
                   {displayName}
                 </h1>
+                <RoleTag userId={userId} />
                 {verified ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-rf-success-soft px-2 py-[2px] text-[11.5px] font-bold text-rf-success">
                     <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2.4} />

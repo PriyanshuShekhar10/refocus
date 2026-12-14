@@ -328,6 +328,7 @@ export function CalendarEventCard({
                 <p className="truncate text-xs font-semibold text-rf-ink">
                   <VerifiedName
                     name={compactPartner.name}
+                    username={compactPartner.username}
                     verified={compactPartner.emailVerified}
                   />
                 </p>

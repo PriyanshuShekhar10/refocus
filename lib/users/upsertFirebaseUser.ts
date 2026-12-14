@@ -1,3 +1,4 @@
+import { ensureFounderFriendship } from "@/lib/founderFriendship";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
@@ -212,6 +213,7 @@ export async function upsertFirebaseUser(
   const res = await usersCol.insertOne(doc as never);
   const userId = String(res.insertedId);
 
+  await ensureFounderFriendship(userId);
   void recordSignupIp(userId, clientIp);
   void recordDeviceSeen({
     userId,

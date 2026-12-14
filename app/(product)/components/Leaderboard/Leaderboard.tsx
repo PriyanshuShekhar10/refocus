@@ -9,6 +9,8 @@ import {
   useCommunityLeaderboard,
   type LeaderboardMember,
 } from "@/hooks/useCommunityLeaderboard";
+import { FounderTag } from "@/components/founder-tag";
+import { isFounder } from "@/constants/founder";
 
 export type Metric = "sessions" | "hours" | "streaks";
 type SessionRange = "7d" | "30d" | "all";
@@ -304,6 +306,7 @@ type PodiumCard = {
   tint: string;
   value: string;
   href: string | null;
+  founder?: boolean;
 };
 
 function toPodiumCard(m?: RankedMember): PodiumCard {
@@ -316,6 +319,7 @@ function toPodiumCard(m?: RankedMember): PodiumCard {
     tint: tintForId(m.id),
     value: m.display,
     href: profileHref(m),
+    founder: isFounder(m),
   };
 }
 
@@ -360,6 +364,7 @@ function Podium({
         />
         <p className="mt-6 max-w-full truncate text-[14.5px] font-semibold text-rf-ink group-hover:underline sm:text-[16px]">
           {a.name}
+          {a.founder ? <FounderTag size="xs" className="ml-1 align-middle" /> : null}
         </p>
         <p className="mt-1 text-[clamp(32px,10vw,46px)] font-bold leading-none tracking-[-0.03em] text-rf-ink [font-variant-numeric:tabular-nums]">
           {a.value}
@@ -448,6 +453,7 @@ function PodiumSpot({
       <PodiumAvatar card={card} size={size} ringClassName={ringClassName} badgeClassName={badgeClassName} rank={rank} />
       <p className={cn("mt-5 max-w-full truncate font-semibold text-rf-ink group-hover:underline", nameSize)}>
         {card.name}
+        {card.founder ? <FounderTag size="xs" className="ml-1 align-middle" /> : null}
       </p>
       <p className={cn("mt-1 font-bold leading-none tracking-[-0.03em] text-rf-ink [font-variant-numeric:tabular-nums]", valueSize)}>
         {card.value}
@@ -519,6 +525,7 @@ function Row({
         <p className="truncate text-[14.5px] font-medium text-rf-ink">
           {member.name}
           {member.isMe ? " (you)" : ""}
+          {isFounder(member) ? <FounderTag size="xs" className="ml-1 align-middle" /> : null}
         </p>
         {showSub ? (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[12.5px]">

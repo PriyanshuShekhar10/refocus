@@ -54,7 +54,7 @@ function PeopleRow({
             className="truncate text-sm"
             style={{ color: agenda.textSecondary }}
           >
-            <VerifiedName name={name} verified={others[0].emailVerified} />
+            <VerifiedName name={name} userId={others[0].user_id} verified={others[0].emailVerified} />
             {others.length > 1 ? ` +${others.length - 1}` : ""}
           </span>
         </div>
@@ -150,7 +150,7 @@ function PeopleRow({
         className="truncate text-sm"
         style={{ color: agenda.textSecondary }}
       >
-        <VerifiedName name={name} verified={primary.emailVerified} />
+        <VerifiedName name={name} userId={primary.user_id} verified={primary.emailVerified} />
         {extra > 0 ? ` +${extra}` : ""}
       </span>
     </div>

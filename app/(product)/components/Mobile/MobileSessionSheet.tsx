@@ -121,7 +121,7 @@ export function MobileSessionSheet({
                       className="text-sm font-medium"
                       style={{ color: agenda.text }}
                     >
-                      <VerifiedName name={name} verified={p.emailVerified} />
+                      <VerifiedName name={name} userId={p.user_id} verified={p.emailVerified} />
                     </span>
                   </li>
                 );

@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import CommunityModerationMenu from "./CommunityModerationMenu";
 import ReportDialog from "@/app/(product)/components/ReportDialog";
-import { AdminTag } from "@/components/admin-tag";
+import { RoleTag } from "@/components/founder-tag";
 import type { ReportTargetType } from "@/lib/reportConstants";
 
 export type Post = {
@@ -108,16 +108,18 @@ interface PostCardProps {
 function AuthorName({
   name,
   isAdmin,
+  userId,
   className = "font-medium text-sm",
 }: {
   name: string;
   isAdmin?: boolean;
+  userId?: string;
   className?: string;
 }) {
   return (
     <span className={`inline-flex items-center gap-1.5 max-w-full min-w-0 ${className}`}>
       <span className="truncate">{name}</span>
-      {isAdmin ? <AdminTag size="xs" /> : null}
+      <RoleTag size="xs" userId={userId} isAdmin={isAdmin} />
     </span>
   );
 }
@@ -370,7 +372,7 @@ export default function PostCard({
                     }}
                     className="min-w-0 text-sm font-medium hover:text-rf-plum-ink hover:underline"
                   >
-                    <AuthorName name={post.authorName} isAdmin={post.authorIsAdmin} />
+                    <AuthorName name={post.authorName} userId={post.authorId} isAdmin={post.authorIsAdmin} />
                   </button>
                 ) : post.authorUsername ? (
                   <Link
@@ -378,10 +380,10 @@ export default function PostCard({
                     onClick={(e) => e.stopPropagation()}
                     className="min-w-0 hover:text-rf-plum-ink hover:underline"
                   >
-                    <AuthorName name={post.authorName} isAdmin={post.authorIsAdmin} />
+                    <AuthorName name={post.authorName} userId={post.authorId} isAdmin={post.authorIsAdmin} />
                   </Link>
                 ) : (
-                  <AuthorName name={post.authorName} isAdmin={post.authorIsAdmin} />
+                  <AuthorName name={post.authorName} userId={post.authorId} isAdmin={post.authorIsAdmin} />
                 )}
                 <span className="shrink-0 text-xs text-rf-ink-mute">
                   · {formatTime(post.createdAt)}
@@ -597,6 +599,7 @@ export default function PostCard({
                                   >
                                     <AuthorName
                                       name={comment.authorName}
+                                      userId={comment.authorId}
                                       isAdmin={comment.authorIsAdmin}
                                       className="text-[12.5px] font-semibold"
                                     />
@@ -608,6 +611,7 @@ export default function PostCard({
                                   >
                                     <AuthorName
                                       name={comment.authorName}
+                                      userId={comment.authorId}
                                       isAdmin={comment.authorIsAdmin}
                                       className="text-[12.5px] font-semibold"
                                     />
@@ -615,7 +619,8 @@ export default function PostCard({
                                 ) : (
                                   <AuthorName
                                     name={comment.authorName}
-                                    isAdmin={comment.authorIsAdmin}
+                                    userId={comment.authorId}
+                                      isAdmin={comment.authorIsAdmin}
                                     className="text-[12.5px] font-semibold"
                                   />
                                 )}

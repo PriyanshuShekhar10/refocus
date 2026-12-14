@@ -1,3 +1,4 @@
+import { ensureFounderFriendship } from "@/lib/founderFriendship";
 import { NextRequest, NextResponse } from "next/server";
 import { hostFromHeaders, siteKeyForHost } from "@/lib/domains";
 import { after } from "next/server";
@@ -133,6 +134,7 @@ export async function POST(req: NextRequest) {
     const res = await db.collection("users").insertOne(doc);
     const userId = String(res.insertedId);
 
+    await ensureFounderFriendship(userId);
     void recordSignupIp(userId, ip);
     void recordDeviceSeen({ userId, deviceId, fingerprint, ip, source: "signup" });
     void logBannedIpSignupAttempt({

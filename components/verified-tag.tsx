@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
-import { AdminTag } from "@/components/admin-tag";
+import { RoleTag } from "@/components/founder-tag";
 
 type Props = {
   /** Extra-small for chat; small for calendar lists */
@@ -32,6 +32,9 @@ type VerifiedNameProps = {
   name: ReactNode;
   verified?: boolean;
   isAdmin?: boolean;
+  /** Used to show the Founder tag; username is a fallback when no id is at hand. */
+  userId?: string | null;
+  username?: string | null;
   className?: string;
   nameClassName?: string;
 };
@@ -40,6 +43,8 @@ export function VerifiedName({
   name,
   verified,
   isAdmin,
+  userId,
+  username,
   className = "",
   nameClassName = "",
 }: VerifiedNameProps) {
@@ -48,7 +53,7 @@ export function VerifiedName({
       className={`inline-flex max-w-full min-w-0 items-center gap-1 ${className}`}
     >
       <span className={`truncate ${nameClassName}`}>{name}</span>
-      {isAdmin ? <AdminTag size="xs" /> : null}
+      <RoleTag size="xs" userId={userId} username={username} isAdmin={isAdmin} />
       {verified ? <VerifiedTag size="xs" /> : null}
     </span>
   );

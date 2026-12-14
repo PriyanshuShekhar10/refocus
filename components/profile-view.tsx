@@ -21,6 +21,7 @@ import { EmailVerificationBanner } from "@/components/email-verification-banner"
 import { AvatarCropModal } from "@/components/avatar-crop-modal";
 import { useSessionStats } from "@/hooks/useSessionStats";
 import { ActivityHeatmap, formatPercent } from "@/components/session-stats/shared";
+import { RoleTag } from "@/components/founder-tag";
 
 const ABOUT_ME_PROMPTS = [
   "My most important project today",
@@ -475,6 +476,7 @@ export function ProfileView({ embedded = false }: Props) {
               <h1 className="text-[clamp(24px,4vw,32px)] font-semibold leading-[1.05] tracking-[-0.04em] text-rf-ink">
                 {displayName}
               </h1>
+              <RoleTag username={user?.username} />
               {streak > 0 ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-rf-streak-bg py-0.5 pl-[7px] pr-[9px] text-xs font-bold text-rf-streak-ink">
                   <Flame className="h-3 w-3 text-rf-streak" fill="currentColor" strokeWidth={0} />

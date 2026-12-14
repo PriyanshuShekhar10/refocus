@@ -12,7 +12,7 @@ import { chatChannel } from "@/lib/realtimeChannels";
 import { useEmailVerified } from "@/hooks/useEmailVerified";
 import { useCurrentUserAvatar } from "@/hooks/useCurrentUserAvatar";
 import ReportDialog from "@/app/(product)/components/ReportDialog";
-import { AdminTag } from "@/components/admin-tag";
+import { RoleTag } from "@/components/founder-tag";
 import { useSession } from "next-auth/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import FriendChatInput from "./chat/FriendChatInput";
@@ -869,7 +869,7 @@ export default function FriendChat({
             }`}
           >
             <span className="truncate">{friendLabel}</span>
-            {friendIsAdmin ? <AdminTag size="xs" /> : null}
+            <RoleTag size="xs" userId={friendId} isAdmin={friendIsAdmin} />
           </div>
           {isModal && (
             <div className="text-xs text-rf-ink-mute">
