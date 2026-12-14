@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Refocus",
   description: "Finding you an accountability partner.",
+  // Safari on iPhone shows its "Open in the App Store" banner at the top.
+  itunes: { appId: "6816637225" },
 };
 
 // The app shell (fixed-height panes, bottom nav) is sized to the initial
