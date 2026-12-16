@@ -39,6 +39,10 @@ async function pruneUsBuild(root) {
   for (const section of US_SPLAT_SECTIONS) {
     await rm(path.join(root, section), { recursive: true, force: true });
     await rm(path.join(root, `${section}.html`), { force: true });
+    // Drop a trailing slash in the same hop; refocus.co.in would 308 it again.
+    lines.push(`/${section}/ ${PRIMARY_ORIGIN}/${section} 301`);
+    lines.push(`/${section}/:a/ ${PRIMARY_ORIGIN}/${section}/:a 301`);
+    lines.push(`/${section}/:a/:b/ ${PRIMARY_ORIGIN}/${section}/:a/:b 301`);
     lines.push(`/${section} ${PRIMARY_ORIGIN}/${section} 301`);
     lines.push(`/${section}/* ${PRIMARY_ORIGIN}/${section}/:splat 301`);
   }
