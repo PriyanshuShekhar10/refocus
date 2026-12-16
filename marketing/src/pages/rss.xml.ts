@@ -21,5 +21,7 @@ export async function GET(context: APIContext) {
       categories: [post.data.category, ...(post.data.tags ?? [])],
     })),
     customData: `<language>en</language>`,
+    // Post URLs have no trailing slash; the slashed form 308-redirects.
+    trailingSlash: false,
   });
 }
