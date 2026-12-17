@@ -4,6 +4,8 @@ name: Deploy marketing site
 # `landing` branch that touches `marketing/`. joinrefocus.com is a separate
 # site on the `joinrefocus` branch with its own workflow.
 # The dashboard lives on `test-dash` and is deployed by Vercel separately.
+# Content (pages, posts, settings, redirects) comes from the dashboard's site
+# content API; edits there start this workflow through workflow_dispatch.
 
 on:
   push:
@@ -45,6 +47,16 @@ jobs:
           PUBLIC_POSTHOG_KEY: ${{ vars.PUBLIC_POSTHOG_KEY }}
           PUBLIC_POSTHOG_HOST: ${{ vars.PUBLIC_POSTHOG_HOST }}
         run: npm run build
+
+      # The build reads every page and post from the dashboard's site content
+      # API (scripts/cms/fetch-content.mjs). Keep that snapshot with the run so
+      # any deployed version of the content can be recovered.
+      - name: Keep the content snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-content-${{ github.run_id }}
+          path: marketing/src/generated/site-content.json
+          retention-days: 90
 
       - name: Deploy to Cloudflare Pages
         working-directory: marketing

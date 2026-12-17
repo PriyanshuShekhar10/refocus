@@ -1,0 +1,137 @@
+---
+// A page from the site content API in one of the static templates:
+//   landing — guide/comparison layout (header, prose, FAQ, CTA band)
+//   content — plain article layout (about, legal, contact…)
+//   custom  — navbar + blocks + footer (pricing, language hubs…)
+// The homepage (template "home") is src/pages/index.astro.
+import Base from "../../layouts/Base.astro";
+import SiteNavbar from "../site/SiteNavbar.astro";
+import BlueCta from "../site/BlueCta.astro";
+import FaqList from "../site/FaqList.astro";
+import SiteFooter from "../site/SiteFooter.astro";
+import BlockRenderer from "./BlockRenderer.astro";
+import {
+  pageFaqs,
+  pageUi,
+  pageUrlPath,
+  relFor,
+  robotsFor,
+  settingsFor,
+  type CmsPage,
+} from "../../lib/cms/content";
+import { resolveJsonLd } from "../../lib/cms/jsonld";
+import "../../styles/blog.css";
+
+export interface Props {
+  page: CmsPage;
+}
+
+const { page } = Astro.props;
+const ui = pageUi(page.locale);
+const seo = page.seo ?? {};
+const header = page.header;
+const url = pageUrlPath(page.locale, page.path);
+const canonical = seo.canonical ?? url;
+const homePath = pageUrlPath(page.locale, "/");
+const title = seo.title ?? `${header?.heading ?? ""} — Refocus`;
+const description = seo.description ?? "";
+const headline = seo.ogTitle ?? title;
+const faqs = pageFaqs(page);
+const jsonLd = resolveJsonLd(page, {
+  canonical,
+  homeLabel: ui.homeLabel,
+  homePath,
+  headline,
+  description,
+  faqs,
+});
+
+const fmt = (iso?: string) =>
+  iso
+    ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+    : null;
+const updatedLabel = fmt(header?.updated);
+const isLanding = page.template === "landing";
+const isArticle = page.template === "landing" || page.template === "content";
+const footerLinks = page.footerLinks ?? settingsFor(page.locale).simpleFooter;
+const faqSection = page.faqSection ?? {};
+const cta = page.cta;
+---
+
+<Base
+  title={title}
+  description={description}
+  canonical={canonical}
+  ogTitle={seo.ogTitle}
+  ogDescription={seo.ogDescription}
+  ogType={seo.ogType ?? (isLanding ? "article" : "website")}
+  ogImage={seo.ogImage}
+  ogImageAlt={seo.ogImageAlt}
+  twitterCard={seo.twitterCard}
+  keywords={seo.keywords}
+  robots={robotsFor(seo)}
+  jsonLd={jsonLd}
+  lang={page.locale}
+  hreflangAlternates={seo.hreflang ?? []}
+>
+  <div class="blog">
+    <SiteNavbar />
+
+    {
+      isArticle ? (
+        <article class="blog-article">
+          <header class="blog-header">
+            {header?.eyebrow ? (
+              <p class="blog-eyebrow">{header.eyebrow}</p>
+            ) : (
+              <a class="blog-back" href={header?.backHref ?? homePath}>&larr; {header?.backLabel ?? ui.backLabel}</a>
+            )}
+            <h1>{header?.heading}</h1>
+            {(isLanding || header?.lead) && <p class="blog-lede" set:html={header?.lead ?? ""} />}
+            {updatedLabel && (
+              <p class="blog-meta">{ui.updatedLabel} {updatedLabel}</p>
+            )}
+          </header>
+
+          <hr class="blog-divider" />
+
+          <div class={isLanding ? "blog-prose blog-prose--guide" : "blog-prose"}>
+            <BlockRenderer blocks={page.blocks} locale={page.locale} />
+          </div>
+        </article>
+      ) : (
+        <BlockRenderer blocks={page.blocks} locale={page.locale} />
+      )
+    }
+
+    {
+      page.faqs.length > 0 && (
+        <section class="site-section">
+          <div class="site-section-inner">
+            <FaqList
+              items={page.faqs}
+              eyebrow={faqSection.eyebrow ?? ui.faqEyebrow}
+              heading={faqSection.heading ?? ui.faqHeading}
+              label={faqSection.label ?? faqSection.heading ?? ui.faqHeading}
+            />
+          </div>
+        </section>
+      )
+    }
+
+    {cta && <BlueCta title={cta.title} text={cta.text} href={cta.href} label={cta.label} more={cta.more} />}
+
+    {
+      page.footer === "site" ? (
+        <SiteFooter />
+      ) : page.footer === "simple" ? (
+        <footer class="blog-foot">
+          <span>&copy; {new Date().getFullYear()} Refocus</span>
+          {footerLinks.map((l) => (
+            <>{" "}<a href={l.href} target={l.newTab ? "_blank" : undefined} rel={relFor(l)}>{l.label}</a></>
+          ))}{" "}
+        </footer>
+      ) : null
+    }
+  </div>
+</Base>

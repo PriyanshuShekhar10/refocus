@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import BlockRenderer from "../../../components/cms/BlockRenderer.astro";
 import BlogPostLocale from "../../../layouts/BlogPostLocale.astro";
 import { SITE_URL, publisherJsonLd, breadcrumbJsonLd } from "../../../lib/seo";
 import { getBlogLocale } from "../../../lib/blog-locales";
@@ -54,6 +55,7 @@ const breadcrumb = breadcrumbJsonLd([
 ---
 
 <BlogPostLocale
+  seo={post.data.seo}
   locale={L}
   title={post.data.title}
   description={post.data.description}
@@ -65,5 +67,11 @@ const breadcrumb = breadcrumbJsonLd([
   related={related}
   jsonLd={[blogPostingJsonLd, breadcrumb]}
 >
-  <Content />
+  {
+    post.data.blocks ? (
+      <BlockRenderer blocks={post.data.blocks} locale="fil" />
+    ) : (
+      <Content />
+    )
+  }
 </BlogPostLocale>

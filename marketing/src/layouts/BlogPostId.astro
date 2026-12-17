@@ -1,12 +1,15 @@
 ---
+import { robotsFor, type CmsSeo } from "../lib/cms/content";
 import Base from "./Base.astro";
-import Navbar from "../components/Navbar";
+import SiteNavbar from "../components/site/SiteNavbar.astro";
 import { APP_URL } from "../lib/config";
 import { categoryLabelId, categoryMetaId } from "../lib/categories-id";
 import { hreflangAlternates } from "../lib/i18n";
 import "../styles/blog.css";
 
 export interface Props {
+  /** Per-post SEO overrides from the site content API. */
+  seo?: CmsSeo;
   title: string;
   description: string;
   canonical: string;
@@ -29,6 +32,7 @@ const {
   tags = [],
   minutes = 5,
   jsonLd = [],
+  seo = {},
   related = [],
 } = Astro.props;
 
@@ -44,19 +48,23 @@ const pillar = categoryMetaId(category).pillar;
 ---
 
 <Base
-  title={`${title} — Refocus`}
-  description={description}
-  canonical={canonical}
-  ogTitle={title}
-  ogDescription={description}
-  ogType="article"
-  ogImageAlt={title}
-  jsonLd={jsonLd}
+  title={seo.title ?? `${title} — Refocus`}
+  description={seo.description ?? description}
+  canonical={seo.canonical ?? canonical}
+  ogTitle={seo.ogTitle ?? title}
+  ogDescription={seo.ogDescription ?? seo.description ?? description}
+  robots={robotsFor(seo)}
+  keywords={seo.keywords}
+  twitterCard={seo.twitterCard}
+  ogType={seo.ogType ?? "article"}
+  ogImage={seo.ogImage}
+  ogImageAlt={seo.ogImageAlt ?? title}
+  jsonLd={[...jsonLd, ...(seo.jsonLd ?? []).filter((x) => typeof x === "object")]}
   lang="id"
-  hreflangAlternates={hreflangAlternates(canonical)}
+  hreflangAlternates={seo.hreflang ?? hreflangAlternates(canonical)}
 >
   <div class="blog">
-    <Navbar client:load />
+    <SiteNavbar />
 
     <article class="blog-article">
       <header class="blog-header">

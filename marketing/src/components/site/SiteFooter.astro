@@ -1,52 +1,15 @@
 ---
-// Blue site footer, same links and look as the homepage Footer.tsx.
+// Blue site footer, same links and look as the homepage Footer.tsx. Columns
+// and the small meta line come from the English site settings.
 import MascotMark from "./MascotMark.astro";
-import { url } from "../../lib/config";
+import { APP_URL } from "../../lib/config";
+import { relFor, settingsFor } from "../../lib/cms/content";
+import { footerDefaults } from "../homepage/content";
 
-const cols = [
-  {
-    head: "product",
-    links: [
-      ["features", "/features"],
-      ["free", "/free"],
-      ["pricing", "/pricing"],
-      ["log in", url("/auth/login")],
-      ["sign up", url("/auth/sign-up")],
-    ],
-  },
-  {
-    head: "resources",
-    links: [
-      ["blog", "/blog"],
-      ["body doubling", "/body-doubling"],
-      ["virtual coworking", "/virtual-coworking"],
-      ["focus room", "/focus-room"],
-      ["study partner", "/study-partner"],
-      ["study with me", "/study-with-me"],
-      ["developers", "/developers"],
-    ],
-  },
-  {
-    head: "compare",
-    links: [
-      ["vs focusmate", "/focusmate-alternative"],
-      ["vs cofocus", "/cofocus-alternative"],
-      ["vs studystream", "/studystream-alternative"],
-    ],
-  },
-  {
-    head: "company",
-    links: [
-      ["about", "/about"],
-      ["contact", "/contact"],
-      ["help and support", "/support"],
-      ["privacy", "/privacy"],
-      ["terms", "/terms"],
-      ["community guidelines", "/community-guidelines"],
-      ["delete account", "/delete-account"],
-    ],
-  },
-];
+const s = settingsFor("en");
+const fallback = footerDefaults(APP_URL);
+const cols = s.footerColumns.length ? s.footerColumns : fallback.columns;
+const meta = s.footerColumns.length ? s.footerMeta : fallback.meta;
 ---
 
 <footer class="site-foot">
@@ -60,15 +23,17 @@ const cols = [
         cols.map((c) => (
           <div class="site-foot-col">
             <span class="site-foot-head">{c.head}</span>
-            {c.links.map(([label, href]) => (
-              <a href={href}>{label}</a>
+            {c.links.map((l) => (
+              <a href={l.href} target={l.newTab ? "_blank" : undefined} rel={relFor(l)}>{l.label}</a>
             ))}
           </div>
         ))
       }
     </div>
-    <div class="site-foot-meta">
-      v0.4.2 · made for deep work
-    </div>
+    {meta && (
+      <div class="site-foot-meta">
+        {meta}
+      </div>
+    )}
   </div>
 </footer>

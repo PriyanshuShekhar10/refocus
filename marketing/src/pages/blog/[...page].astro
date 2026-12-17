@@ -2,7 +2,7 @@
 import type { GetStaticPaths, Page } from "astro";
 import type { CollectionEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import Navbar from "../../components/Navbar";
+import SiteNavbar from "../../components/site/SiteNavbar.astro";
 import { getCollection } from "astro:content";
 import { SITE_URL } from "../../lib/seo";
 import { CATEGORIES, CATEGORY_IDS } from "../../lib/categories";
@@ -48,7 +48,7 @@ const blogJsonLd = {
   jsonLd={[blogJsonLd]}
 >
   <div class="blog">
-    <Navbar client:load />
+    <SiteNavbar />
 
     <section class="blog-index">
       <header class="blog-index-head">

@@ -1,23 +1,10 @@
 ---
-import ContentPage from "../layouts/ContentPage.astro";
+import { getCollection } from "astro:content";
+import PageView from "../components/cms/PageView.astro";
+import type { CmsPage } from "../lib/cms/content";
+
+const entry = (await getCollection("pages")).find((p) => p.data.locale === "en" && p.data.path === "/500");
+if (!entry) throw new Error('[cms] the /500 page is missing from the site content');
 ---
 
-<ContentPage
-  title="Something went wrong (500)"
-  description="An unexpected error occurred. Try again, or head back home."
-  canonical="/500"
-  heading="Something went wrong"
->
-  <p>
-    An unexpected error occurred on our end. It's not you — it's us. Please try
-    again in a moment.
-  </p>
-  <ul>
-    <li><a href="/">Go to the homepage</a></li>
-    <li><a href="/blog">Browse the blog</a></li>
-    <li>
-      Still stuck? Email
-      <a href="mailto:hello@refocus.co.in">hello@refocus.co.in</a>.
-    </li>
-  </ul>
-</ContentPage>
+<PageView page={entry.data as unknown as CmsPage} />

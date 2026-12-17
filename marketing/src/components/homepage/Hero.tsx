@@ -3,7 +3,8 @@ import styles from "./Homepage.module.css";
 import { ArrowIcon } from "./ArrowIcon";
 import { Mascot } from "./Mascot";
 import { fmt, useLiveTimer } from "./liveTimer";
-import { url } from "../../lib/config";
+import { APP_URL } from "../../lib/config";
+import { homeDefaults, relFor, type HeroContent, type HomeButton } from "./content";
 
 export type HeroImage = {
   avifSrcset: string;
@@ -17,16 +18,12 @@ export type HeroImage = {
 
 type Task = { who: string; label: string; position: string };
 
-const LIN: Task = {
-  who: "lin",
-  label: "read chapter 4",
-  position: styles.taskLin,
-};
-const MAYA: Task = {
-  who: "maya",
-  label: "outline the essay",
-  position: styles.taskMaya,
-};
+const TASK_POSITIONS = [styles.taskLin, styles.taskMaya];
+const SHOT_POSITIONS = [styles.heroShotLin, styles.heroShotMaya];
+
+export function buttonClass(b: Pick<HomeButton, "variant">): string {
+  return b.variant === "white" ? `${styles.btn} ${styles.btnWhite}` : styles.btn;
+}
 
 function TaskCard({ who, label, position }: Task) {
   const [done, setDone] = useState(false);
@@ -60,12 +57,12 @@ function TaskCard({ who, label, position }: Task) {
   );
 }
 
-function Shot({ who, src, className }: { who: string; src: string; className: string }) {
+function Shot({ who, src, alt, className }: { who: string; src: string; alt: string; className: string }) {
   return (
     <div className={`${styles.heroShot} ${className}`}>
       <img
         src={src}
-        alt={`${who} studying on a video call`}
+        alt={alt}
         className={styles.heroShotImg}
       />
       <span className={styles.heroShotTag}>{who}</span>
@@ -73,7 +70,15 @@ function Shot({ who, src, className }: { who: string; src: string; className: st
   );
 }
 
-function DashboardPreview({ image }: { image?: HeroImage }) {
+function DashboardPreview({
+  image,
+  alt,
+  label,
+}: {
+  image?: HeroImage;
+  alt: string;
+  label: string;
+}) {
   const [up, setUp] = useState(false);
   const [bump, setBump] = useState(0);
 
@@ -81,9 +86,6 @@ function DashboardPreview({ image }: { image?: HeroImage }) {
     const id = setTimeout(() => setUp(true), 1100);
     return () => clearTimeout(id);
   }, []);
-
-  const alt =
-    "Refocus dashboard showing the session calendar, attendance and next session";
 
   return (
     <section className={styles.dashboardBlock}>
@@ -99,7 +101,7 @@ function DashboardPreview({ image }: { image?: HeroImage }) {
           <div className={styles.dashboardBar}>
             <span className={styles.dashboardDot} />
             <span className={styles.dashboardDot} />
-            <span className={styles.dashboardLabel}>refocus · dashboard</span>
+            <span className={styles.dashboardLabel}>{label}</span>
           </div>
           {image ? (
             <picture>
@@ -141,7 +143,8 @@ function DashboardPreview({ image }: { image?: HeroImage }) {
   );
 }
 
-export function Hero({ image }: { image?: HeroImage }) {
+export function Hero({ image, content }: { image?: HeroImage; content?: HeroContent }) {
+  const c = content ?? homeDefaults(APP_URL).hero;
   const live = useLiveTimer();
   const [logoBump, setLogoBump] = useState(0);
   const [shotBump, setShotBump] = useState(0);
@@ -155,31 +158,41 @@ export function Hero({ image }: { image?: HeroImage }) {
             <div className={styles.heroBrand}>
               <div
                 className={styles.mascotTap}
-                title="hi, i'm refocus"
+                title={c.mascotTitle}
                 onMouseEnter={bumpLogo}
                 onClick={bumpLogo}
               >
                 <Mascot className={styles.heroMascot} bump={logoBump} />
               </div>
-              <span className={styles.heroWordmark}>refocus</span>
+              <span className={styles.heroWordmark}>{c.wordmark}</span>
             </div>
-            <h1 className={styles.heroTitle}>work alongside someone.</h1>
-            <p className={styles.heroSub}>
-              refocus pairs you with a real person for a quiet, focused work
-              session.
-            </p>
+            <h1 className={styles.heroTitle}>{c.title}</h1>
+            <p className={styles.heroSub}>{c.sub}</p>
             <div className={styles.heroCtaRow}>
-              <a href={url("/auth/sign-up")} className={styles.btn}>
-                start
-                <ArrowIcon />
+              <a
+                href={c.primary.href}
+                className={buttonClass(c.primary)}
+                target={c.primary.newTab ? "_blank" : undefined}
+                rel={relFor(c.primary)}
+                aria-label={c.primary.ariaLabel}
+              >
+                {c.primary.label}
+                {c.primary.arrow && <ArrowIcon />}
               </a>
-              <span className={styles.freeSticker}>free for early members</span>
+              {c.sticker && <span className={styles.freeSticker}>{c.sticker}</span>}
             </div>
-            <p className={styles.heroFoot}>
-              <a href={url("/auth/login")} className={styles.signIn}>
-                sign in
-              </a>
-            </p>
+            {c.signIn && (
+              <p className={styles.heroFoot}>
+                <a
+                  href={c.signIn.href}
+                  className={styles.signIn}
+                  target={c.signIn.newTab ? "_blank" : undefined}
+                  rel={relFor(c.signIn)}
+                >
+                  {c.signIn.label}
+                </a>
+              </p>
+            )}
           </div>
 
           <div className={styles.heroVisual}>
@@ -195,15 +208,23 @@ export function Hero({ image }: { image?: HeroImage }) {
                 bump={shotBump}
               />
             </div>
-            <Shot who="Lin" src="/study-lin.gif" className={styles.heroShotLin} />
-            <Shot who="Maya" src="/study-maya.gif" className={styles.heroShotMaya} />
+            {c.people.slice(0, 2).map((p, i) => (
+              <Shot
+                key={`shot-${i}`}
+                who={p.name}
+                src={p.image}
+                alt={p.alt ?? `${p.name} studying on a video call`}
+                className={SHOT_POSITIONS[i]}
+              />
+            ))}
             <span className={styles.heroLivePill}>{fmt(live)}</span>
-            <TaskCard {...LIN} />
-            <TaskCard {...MAYA} />
+            {c.people.slice(0, 2).map((p, i) => (
+              <TaskCard key={`task-${i}`} who={p.taskName} label={p.task} position={TASK_POSITIONS[i]} />
+            ))}
           </div>
         </div>
       </section>
-      <DashboardPreview image={image} />
+      <DashboardPreview image={image} alt={c.dashboard.alt} label={c.dashboard.label} />
     </>
   );
 }

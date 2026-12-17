@@ -153,19 +153,20 @@ The blog workflow file lives on the **default branch** (`test-dash`) because Git
 
 Workflow files:
 
-- `.github/workflows/blog-*.yml — daily niche generate + CF deploy
+- `.github/workflows/blog-*.yml` — daily niche generate; publishes through the site content API, which starts the deploy
 - `.github/workflows/deploy-marketing.yml` — on `landing` only; deploys marketing on push
 
 ---
 
 ## Blog (SEO)
 
-- Posts: Markdown in `marketing/src/content/blog/` on **`landing`**
+- Pages and posts: stored in MongoDB and edited through the dashboard's site content API (`/api/site/*`, see `docs/site-api.md` on `test-dash`). The `landing` build reads them from `/api/site/export`.
 - Public URLs: `https://refocus.co.in/blog` and `/blog/<slug>`
 - Sitemap: dynamic at `/sitemap.xml` (includes posts)
 - Generation script: `marketing/scripts/generate-post.mjs`
   - Writes useful articles; mentions Refocus once mid-body (not in the title)
   - Requires `OPENAI_API_KEY` (repo-root `.env` locally, or GitHub secret in CI)
+  - Publishes with `SITE_API_KEY` (GitHub secret in CI); without it, writes the post to `marketing/.generated-posts/` for review
 
 ---
 

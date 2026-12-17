@@ -6,12 +6,15 @@ function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
-const navItems = [
-  { name: "features", link: "/features" },
-  { name: "free", link: "/free" },
-  { name: "pricing", link: "/pricing" },
-  { name: "blog", link: "/blog" },
-  { name: "about", link: "/about" },
+export type NavLink = { label: string; href: string; newTab?: boolean; rel?: string[] };
+
+/** Default top navigation; the site content API's settings override it. */
+export const DEFAULT_NAV_LINKS: NavLink[] = [
+  { label: "features", href: "/features" },
+  { label: "free", href: "/free" },
+  { label: "pricing", href: "/pricing" },
+  { label: "blog", href: "/blog" },
+  { label: "about", href: "/about" },
 ];
 
 function isActive(link: string, path: string) {
@@ -33,7 +36,13 @@ function LogoMark() {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ links: linkProp }: { links?: NavLink[] } = {}) {
+  const navItems = (linkProp ?? DEFAULT_NAV_LINKS).map((l) => ({
+    name: l.label,
+    link: l.href,
+    target: l.newTab ? "_blank" : undefined,
+    rel: [...new Set([...(l.rel ?? []), ...(l.newTab ? ["noopener"] : [])])].join(" ") || undefined,
+  }));
   const [menuOpen, setMenuOpen] = useState(false);
   const [path, setPath] = useState("");
 
@@ -63,6 +72,8 @@ export default function Navbar() {
         <a
           key={item.name}
           href={item.link}
+          target={item.target}
+          rel={item.rel}
           className={cn(className, on && styles.active)}
           aria-current={on ? "page" : undefined}
           onClick={close}

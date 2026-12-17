@@ -1,9 +1,11 @@
 import { useId, useState } from "react";
 import styles from "./Homepage.module.css";
 import { Mascot } from "./Mascot";
-import { FAQ_ITEMS } from "../../lib/faq";
+import { APP_URL } from "../../lib/config";
+import { homeDefaults, type FaqContent } from "./content";
 
-export function Faq() {
+export function Faq({ content }: { content?: FaqContent }) {
+  const c = content ?? homeDefaults(APP_URL).faq;
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const baseId = useId();
 
@@ -12,14 +14,12 @@ export function Faq() {
       <div className={styles.faqWrap}>
         <div className={styles.faqHead}>
           <Mascot className={styles.faqMascot} mood={3} cycle={false} />
-          <span className={styles.faqEyebrow}>faq</span>
-          <h2 className={`${styles.sectionTitle} ${styles.titleAfterEyebrow}`}>
-            answers before your first session.
-          </h2>
+          {c.eyebrow && <span className={styles.faqEyebrow}>{c.eyebrow}</span>}
+          <h2 className={`${styles.sectionTitle} ${styles.titleAfterEyebrow}`}>{c.title}</h2>
         </div>
 
         <ul className={styles.faqList} role="list">
-          {FAQ_ITEMS.map((item, index) => {
+          {c.items.map((item, index) => {
             const isOpen = openIndex === index;
             const buttonId = `${baseId}-button-${index}`;
             const panelId = `${baseId}-panel-${index}`;

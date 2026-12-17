@@ -1,7 +1,7 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
-import Navbar from "../../../components/Navbar";
+import SiteNavbar from "../../../components/site/SiteNavbar.astro";
 import { getCollection } from "astro:content";
 import { SITE_URL, breadcrumbJsonLd } from "../../../lib/seo";
 import {
@@ -67,7 +67,7 @@ const breadcrumb = breadcrumbJsonLd([
   jsonLd={[collectionJsonLd, breadcrumb]}
 >
   <div class="blog">
-    <Navbar client:load />
+    <SiteNavbar />
 
     <section class="blog-index">
       <header class="blog-index-head">

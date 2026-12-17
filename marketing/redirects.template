@@ -1,25 +1,8 @@
 # Cloudflare Pages redirects (template: the build writes dist/_redirects with
 # the APP_URL token replaced by PUBLIC_APP_URL; see astro.config.mjs).
 
-# The careers page was removed — send any old links to the homepage.
-/career / 301
-/career/ / 301
-
-# Brand SERP for "Study Together" — fold into the exam-prep hub, not a thin clone.
-/study-together /study-with-me 301
-/study-together/ /study-with-me 301
-
-# Near-duplicate blog posts (slug collision `-2`) → canonical URLs.
-/blog/batching-shallow-work-deep-focus-2 /blog/batching-shallow-work-deep-focus 301
-/blog/batching-shallow-work-deep-focus-2/ /blog/batching-shallow-work-deep-focus 301
-/blog/body-doubling-task-initiation-adhd-2 /blog/body-doubling-task-initiation-adhd 301
-/blog/body-doubling-task-initiation-adhd-2/ /blog/body-doubling-task-initiation-adhd 301
-/blog/pomodoro-vs-longer-focus-blocks-2 /blog/pomodoro-vs-longer-focus-blocks 301
-/blog/pomodoro-vs-longer-focus-blocks-2/ /blog/pomodoro-vs-longer-focus-blocks 301
-/blog/protect-first-focus-hour-waking-up-2 /blog/protect-first-focus-hour-waking-up 301
-/blog/protect-first-focus-hour-waking-up-2/ /blog/protect-first-focus-hour-waking-up 301
-/blog/virtual-coworking-vs-zoom-discord-focus-2 /blog/virtual-coworking-vs-zoom-discord-focus 301
-/blog/virtual-coworking-vs-zoom-discord-focus-2/ /blog/virtual-coworking-vs-zoom-discord-focus 301
+# Content redirects (old pages, renamed posts…) are managed through the site
+# content API (/api/site/redirects) and appended to dist/_redirects at build.
 
 # --- Free-period exit (DO NOT enable while /free campaign page is live) ---
 # When paid plans launch, uncomment these and follow docs/seo/FREE-PERIOD-EXIT.md:

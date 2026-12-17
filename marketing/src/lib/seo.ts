@@ -1,14 +1,19 @@
 // Central SEO constants + JSON-LD helpers for the marketing site.
 
 import { SITE_URL } from "./site";
+import { settingsFor } from "./cms/content";
 
 export { SITE_URL };
-export const SITE_NAME = "Refocus";
-export const ORG_EMAIL = "hello@refocus.co.in";
+
+// Organization details come from the English site settings
+// (PATCH /api/site/settings/en { organization }).
+const ORG = settingsFor("en").organization;
+export const SITE_NAME = ORG?.name ?? "Refocus";
+export const ORG_EMAIL = ORG?.email ?? "hello@refocus.co.in";
+const ORG_LOGO = ORG?.logo ?? "/icon1.png";
 
 // Public social profiles for Organization.sameAs (knowledge-panel signal).
-// Add/remove real profile URLs here as they go live.
-export const SAME_AS: string[] = [];
+export const SAME_AS: string[] = ORG?.sameAs ?? [];
 
 // X/Twitter handle (with leading @) for twitter:site / twitter:creator.
 // Leave empty to omit the tags.
@@ -27,7 +32,7 @@ export function organizationJsonLd() {
     "@type": "Organization",
     name: SITE_NAME,
     url: SITE_URL,
-    logo: abs("/icon1.png"),
+    logo: abs(ORG_LOGO),
     email: ORG_EMAIL,
   };
   if (SAME_AS.length) org.sameAs = SAME_AS;
@@ -39,7 +44,7 @@ export function publisherJsonLd() {
   return {
     "@type": "Organization",
     name: SITE_NAME,
-    logo: { "@type": "ImageObject", url: abs("/icon1.png") },
+    logo: { "@type": "ImageObject", url: abs(ORG_LOGO) },
   };
 }
 

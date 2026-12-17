@@ -1,6 +1,11 @@
 ---
+// The homepage: the "home" sections of the en "/" page from the site content
+// API, rendered with the homepage's React components. A section's content is
+// only passed to its island when it differs from the component's built-in
+// defaults, so an unedited homepage is exactly the original one.
 import "@fontsource-variable/nunito";
 import Base from "../layouts/Base.astro";
+import { getCollection } from "astro:content";
 import { getImage } from "astro:assets";
 import dashboardImg from "../assets/dashboard-real.png";
 import homeStyles from "../components/homepage/Homepage.module.css";
@@ -11,103 +16,138 @@ import { WhyItWorks } from "../components/homepage/WhyItWorks";
 import { Faq } from "../components/homepage/Faq";
 import { FinalCTA } from "../components/homepage/FinalCTA";
 import { Footer } from "../components/homepage/Footer";
-import { SITE_URL, organizationJsonLd } from "../lib/seo";
-import { faqPageJsonLd } from "../lib/faq";
+import { footerDefaults, homeDefaults } from "../components/homepage/content";
 import { APP_URL } from "../lib/config";
+import { pageFaqs, robotsFor, sameJson, settingsFor, type CmsPage } from "../lib/cms/content";
+import { resolveJsonLd } from "../lib/cms/jsonld";
 
-const site = SITE_URL;
+const entry = (await getCollection("pages")).find((p) => p.data.locale === "en" && p.data.path === "/");
+if (!entry || entry.data.template !== "home") {
+  throw new Error('[cms] the homepage (locale "en", path "/") must exist and use the "home" template');
+}
+const page = entry.data as unknown as CmsPage;
+const seo = page.seo ?? {};
+const title = seo.title ?? "Refocus";
+const description = seo.description ?? "";
+const defaults = homeDefaults(APP_URL);
+const settings = settingsFor("en");
 
-const title = "Refocus — Focus rooms & virtual coworking for deep work";
-const description =
-  "Virtual focus rooms for deep work and study: book a session, get matched with a partner, and work side by side. Body doubling, not a group lobby. Free for early members, no card needed.";
+/** Island props: none when the section matches the built-in defaults. */
+const contentProps = (props: unknown, def: unknown) => (sameJson(props, def) ? {} : { content: props });
 
-const websiteJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "Refocus",
-  url: site,
-  description:
-    "Focus rooms and virtual coworking with synced timers, a study partner if you want one, focus mode, friends, and global chat.",
-};
-
-const orgJsonLd = organizationJsonLd();
-
-const softwareJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "Refocus",
-  url: site,
-  applicationCategory: "ProductivityApplication",
-  operatingSystem: "Web",
-  description:
-    "An online focus room for deep work and study. Book a session, get matched with a partner, and work side by side with synced timers. Free for early members.",
-  offers: {
-    "@type": "Offer",
-    name: "Early member access",
-    price: "0",
-    priceCurrency: "USD",
-    description:
-      "Free for early members. No credit card, no weekly session cap.",
-  },
-  installUrl: `${APP_URL}/auth/sign-up`,
-};
-
-const faqJsonLd = faqPageJsonLd();
+const heroBlock = page.blocks.find((b) => b.type === "homeHero" && !b.hidden);
 
 // Optimize the hero LCP image: AVIF/WebP + responsive srcset.
 const heroWidths = [768, 1200, 1600, 2400];
 const heroSizes = "(max-width: 1040px) calc(100vw - 40px), 1000px";
-const heroAvif = await getImage({
-  src: dashboardImg,
-  widths: heroWidths,
-  format: "avif",
-});
-const heroWebp = await getImage({
-  src: dashboardImg,
-  widths: heroWidths,
-  format: "webp",
-});
-const heroPng = await getImage({
-  src: dashboardImg,
-  widths: heroWidths,
-  format: "png",
-});
-const heroImage = {
-  avifSrcset: heroAvif.srcSet.attribute,
-  webpSrcset: heroWebp.srcSet.attribute,
-  fallbackSrc: heroPng.src,
-  fallbackSrcset: heroPng.srcSet.attribute,
-  sizes: heroSizes,
-  width: dashboardImg.width,
-  height: dashboardImg.height,
+const customShot: string | undefined = heroBlock?.props.dashboard?.image;
+const heroSrc = customShot
+  ? /^https:\/\//.test(customShot)
+    ? { src: customShot, inferSize: true as const }
+    : null
+  : { src: dashboardImg };
+const heroImage = heroSrc
+  ? await (async () => {
+      const [avif, webp, png] = await Promise.all(
+        (["avif", "webp", "png"] as const).map((format) => getImage({ ...heroSrc, widths: heroWidths, format })),
+      );
+      return {
+        avifSrcset: avif.srcSet.attribute,
+        webpSrcset: webp.srcSet.attribute,
+        fallbackSrc: png.src,
+        fallbackSrcset: png.srcSet.attribute,
+        sizes: heroSizes,
+        width: customShot ? Number(png.attributes.width) : dashboardImg.width,
+        height: customShot ? Number(png.attributes.height) : dashboardImg.height,
+      };
+    })()
+  : undefined;
+
+const footerContent = {
+  columns: settings.footerColumns.length ? settings.footerColumns : defaults.footer.columns,
+  meta: settings.footerColumns.length ? settings.footerMeta : defaults.footer.meta,
 };
+
+const jsonLd = resolveJsonLd(page, {
+  canonical: "/",
+  homeLabel: "Home",
+  homePath: "/",
+  headline: seo.ogTitle ?? title,
+  description,
+  faqs: pageFaqs(page),
+});
 ---
 
 <Base
   title={title}
   description={description}
-  canonical="/"
-  ogTitle={title}
-  ogDescription="A virtual focus room for deep work and study, with a partner working alongside you. Focus mode mutes both mics so you're present, not performing. Free for early members."
-  jsonLd={[websiteJsonLd, orgJsonLd, softwareJsonLd, faqJsonLd]}
+  canonical={seo.canonical ?? "/"}
+  ogTitle={seo.ogTitle ?? title}
+  ogDescription={seo.ogDescription}
+  ogType={seo.ogType}
+  ogImage={seo.ogImage}
+  ogImageAlt={seo.ogImageAlt}
+  twitterCard={seo.twitterCard}
+  keywords={seo.keywords}
+  robots={robotsFor(seo)}
+  jsonLd={jsonLd}
+  hreflangAlternates={seo.hreflang ?? []}
 >
-  <link
-    slot="head"
-    rel="preload"
-    as="image"
-    type="image/avif"
-    imagesrcset={heroAvif.srcSet.attribute}
-    imagesizes={heroSizes}
-  />
+  {
+    heroImage && (
+      <link
+        slot="head"
+        rel="preload"
+        as="image"
+        type="image/avif"
+        imagesrcset={heroImage.avifSrcset}
+        imagesizes={heroSizes}
+      />
+    )
+  }
   <div id="top" class={homeStyles.root}>
     <main>
-      <Hero client:load image={heroImage} />
-      <Sessions client:visible />
-      <Modes client:visible />
-      <WhyItWorks client:visible />
-      <Faq client:visible />
-      <FinalCTA client:visible />
+      {
+        page.blocks
+          .filter((b) => !b.hidden && b.type !== "homeFooter")
+          .map((b, i, all) => (
+            <>
+            {(() => {
+            switch (b.type) {
+              case "homeHero":
+                return <Hero client:load image={heroImage} {...contentProps(b.props, defaults.hero)} />;
+              case "homeSessions":
+                return <Sessions client:visible {...contentProps(b.props, defaults.sessions)} />;
+              case "homeModes":
+                return <Modes client:visible {...contentProps(b.props, defaults.modes)} />;
+              case "homeWhyItWorks":
+                return <WhyItWorks client:visible {...contentProps(b.props, defaults.why)} />;
+              case "homeFaq":
+                return <Faq client:visible {...contentProps(b.props, defaults.faq)} />;
+              case "homeFinalCta":
+                return <FinalCTA client:visible {...contentProps(b.props, defaults.finalCta)} />;
+              default:
+                return null;
+            }
+            })()}
+            {i < all.length - 1 && " "}
+            </>
+          ))
+      }
     </main>
-    <Footer client:visible />
+    {
+      page.blocks.some((b) => b.type === "homeFooter" && !b.hidden) && (
+        <Footer
+          client:visible
+          {...contentProps(
+            {
+              ...footerContent,
+              meta: page.blocks.find((b) => b.type === "homeFooter")?.props.meta ?? footerContent.meta,
+            },
+            footerDefaults(APP_URL),
+          )}
+        />
+      )
+    }
   </div>
 </Base>

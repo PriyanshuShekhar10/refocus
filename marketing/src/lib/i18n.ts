@@ -1,4 +1,5 @@
 import { PRIMARY_ORIGIN } from "./site";
+import { SITE_CONTENT, pageUrlPath as cmsPageUrl } from "./cms/content";
 
 export type Locale = "en" | "id" | "fil" | "vi" | "de";
 
@@ -33,18 +34,39 @@ export function isLocalePath(path: string): boolean {
 }
 
 /**
- * English pages that have a human-written Indonesian twin under /id.
- * Both sides of each pair carry the same hreflang cluster.
+ * Pages and posts that share a `translationKey` (set through the site content
+ * API) are translations of each other; each one lists the whole group as
+ * hreflang alternates. Noindex pages never join a group.
  */
-const ID_PAIRED_PATHS = new Set([
-  "/",
-  "/features",
-  "/pricing",
-  "/body-doubling",
-  "/virtual-coworking",
-  "/focus-room",
-  "/study-with-me",
-]);
+function buildTranslationClusters(): Map<string, HreflangAlternate[]> {
+  const groups = new Map<string, { locale: Locale; path: string }[]>();
+  const add = (key: string | undefined, locale: Locale, path: string, noindex?: boolean) => {
+    if (!key || noindex) return;
+    const list = groups.get(key) ?? [];
+    if (!list.some((x) => x.locale === locale)) list.push({ locale, path });
+    groups.set(key, list);
+  };
+  for (const p of SITE_CONTENT.pages) add(p.translationKey, p.locale, cmsPageUrl(p.locale, p.path), p.seo?.noindex);
+  for (const p of SITE_CONTENT.posts) {
+    add(p.translationKey, p.locale, p.locale === "en" ? `/blog/${p.slug}` : `/${p.locale}/blog/${p.slug}`, p.seo?.noindex);
+  }
+  const order = Object.keys(LOCALES) as Locale[];
+  const clusters = new Map<string, HreflangAlternate[]>();
+  for (const members of groups.values()) {
+    if (members.length < 2) continue;
+    members.sort((a, b) => order.indexOf(a.locale) - order.indexOf(b.locale));
+    const alternates: HreflangAlternate[] = members.map((m) => ({
+      hreflang: LOCALES[m.locale].htmlLang,
+      href: abs(PRIMARY_ORIGIN, m.path),
+    }));
+    const en = members.find((m) => m.locale === "en") ?? members[0];
+    alternates.push({ hreflang: "x-default", href: abs(PRIMARY_ORIGIN, en.path) });
+    for (const m of members) clusters.set(m.path, alternates);
+  }
+  return clusters;
+}
+
+let clusters: Map<string, HreflangAlternate[]> | undefined;
 
 /** Absolute URL in the house style: "https://x/" for home, no trailing slash elsewhere. */
 function abs(origin: string, path: string): string {
@@ -52,14 +74,10 @@ function abs(origin: string, path: string): string {
 }
 
 function englishCluster(enPath: string): HreflangAlternate[] {
-  const out: HreflangAlternate[] = [
+  return [
     { hreflang: "en", href: abs(PRIMARY_ORIGIN, enPath) },
+    { hreflang: "x-default", href: abs(PRIMARY_ORIGIN, enPath) },
   ];
-  if (ID_PAIRED_PATHS.has(enPath)) {
-    out.push({ hreflang: "id", href: abs(PRIMARY_ORIGIN, localePath("id", enPath)) });
-  }
-  out.push({ hreflang: "x-default", href: abs(PRIMARY_ORIGIN, enPath) });
-  return out;
 }
 
 /**
@@ -67,11 +85,11 @@ function englishCluster(enPath: string): HreflangAlternate[] {
  * cluster. joinrefocus.com is a separate site with its own content, so it is
  * never part of a cluster (and Base.astro emits none there).
  *
- * - English pages: en / x-default, plus the /id twin where one exists.
  * - Blog hubs: every locale's blog index.
- * - /id money pages: same cluster as their English twin.
- * - Other locale-only pages (locale posts, /fil /vi /de hubs): none — they
- *   have no equivalent in another language/region.
+ * - Pages/posts with a translationKey shared across languages: that group.
+ * - Other English pages: en / x-default.
+ * - Other locale-only pages: none — they have no equivalent in another
+ *   language/region.
  *
  * Callers must not emit these on noindex pages; Base.astro handles that.
  */
@@ -89,10 +107,9 @@ export function hreflangAlternates(path: string): HreflangAlternate[] {
     ];
   }
 
-  if (normalized === "/id" || normalized.startsWith("/id/")) {
-    const enPath = normalized.replace(/^\/id/, "") || "/";
-    return ID_PAIRED_PATHS.has(enPath) ? englishCluster(enPath) : [];
-  }
+  clusters ??= buildTranslationClusters();
+  const translated = clusters.get(normalized);
+  if (translated) return translated;
 
   if (isLocalePath(normalized)) return [];
 

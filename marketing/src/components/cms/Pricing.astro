@@ -1,0 +1,69 @@
+---
+// Price cards in the style of the /pricing page.
+import { relFor } from "../../lib/cms/content";
+
+type Tier = {
+  name: string;
+  badge?: string;
+  price: string;
+  period?: string;
+  note?: string;
+  features: string[];
+  button?: { label: string; href: string; newTab?: boolean; rel?: string[]; ariaLabel?: string; arrow?: boolean; variant?: string };
+  sticker?: string;
+  highlighted?: boolean;
+};
+export interface Props {
+  /** Block id, used for stable element ids. */
+  blockId?: string;
+  tiers: Tier[];
+  updated?: string;
+  updatedLabel?: string;
+}
+const { blockId = "pricing", tiers, updated, updatedLabel = "Last updated" } = Astro.props;
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+const idBase = `tier-${blockId}`;
+---
+
+<div class={tiers.length > 1 ? "cms-pricing" : undefined}>
+  {
+    tiers.map((t, i) => (
+      <div class="pricing-card-wrap">
+        {t.sticker && <span class="pricing-sticky">{t.sticker}</span>}
+        <section class={`pricing-tier${t.highlighted || tiers.length === 1 ? " pricing-tier--free" : ""}`} aria-labelledby={`${idBase}-${i}`}>
+          <div class="pricing-tier-head">
+            <h2 id={`${idBase}-${i}`}>{t.name}</h2>
+            {t.badge && <span class="blog-pill blog-pill--solid">{t.badge}</span>}
+          </div>
+          <p class="pricing-price">
+            <span class="pricing-amount">{t.price}</span>
+            {t.period && <span class="pricing-period">{t.period}</span>}
+          </p>
+          {t.note && <p class="pricing-note">{t.note}</p>}
+          {t.features.length > 0 && (
+            <ul class="pricing-features">
+              {t.features.map((f) => (
+                <li>
+                  <span class="pricing-check" aria-hidden="true">✓</span>
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {t.button && (
+            <a class={t.button.variant === "white" ? "site-btn site-btn--white" : "site-btn"} href={t.button.href} target={t.button.newTab ? "_blank" : undefined} rel={relFor(t.button)} aria-label={t.button.ariaLabel}>
+              {t.button.label}
+              {t.button.arrow !== false && (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              )}
+            </a>
+          )}
+        </section>
+      </div>
+    ))
+  }
+</div>
+{updated && <p class="pricing-updated">{updatedLabel} {fmt(updated)}</p>}

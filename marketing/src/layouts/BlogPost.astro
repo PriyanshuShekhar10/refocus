@@ -1,6 +1,7 @@
 ---
+import { robotsFor, type CmsSeo } from "../lib/cms/content";
 import Base from "./Base.astro";
-import Navbar from "../components/Navbar";
+import SiteNavbar from "../components/site/SiteNavbar.astro";
 import { APP_URL } from "../lib/config";
 import BlueCta from "../components/site/BlueCta.astro";
 import MascotMark from "../components/site/MascotMark.astro";
@@ -9,6 +10,8 @@ import { categoryLabel as labelFor, categoryMeta } from "../lib/categories";
 import "../styles/blog.css";
 
 export interface Props {
+  /** Per-post SEO overrides from the site content API. */
+  seo?: CmsSeo;
   title: string;
   description: string;
   canonical: string;
@@ -21,6 +24,8 @@ export interface Props {
   ogImage?: string;
   coverImage?: string;
   coverImageAlt?: string;
+  /** Size/title of the cover image when known. */
+  cover?: { width?: number; height?: number; title?: string };
   jsonLd?: unknown[];
   related?: { title: string; slug: string; category?: string }[];
 }
@@ -38,7 +43,9 @@ const {
   ogImage,
   coverImage,
   coverImageAlt,
+  cover,
   jsonLd = [],
+  seo = {},
   related = [],
 } = Astro.props;
 
@@ -54,18 +61,22 @@ const pillar = categoryMeta(category).pillar;
 ---
 
 <Base
-  title={`${title} — Refocus`}
-  description={description}
-  canonical={canonical}
-  ogTitle={title}
-  ogDescription={description}
-  ogType="article"
-  ogImage={ogImage}
-  ogImageAlt={title}
-  jsonLd={jsonLd}
+  title={seo.title ?? `${title} — Refocus`}
+  description={seo.description ?? description}
+  canonical={seo.canonical ?? canonical}
+  ogTitle={seo.ogTitle ?? title}
+  ogDescription={seo.ogDescription ?? seo.description ?? description}
+  robots={robotsFor(seo)}
+  keywords={seo.keywords}
+  twitterCard={seo.twitterCard}
+  ogType={seo.ogType ?? "article"}
+  hreflangAlternates={seo.hreflang ?? []}
+  ogImage={seo.ogImage ?? ogImage}
+  ogImageAlt={seo.ogImageAlt ?? title}
+  jsonLd={[...jsonLd, ...(seo.jsonLd ?? []).filter((x) => typeof x === "object")]}
 >
   <div class="blog">
-    <Navbar client:load />
+    <SiteNavbar />
 
     <article class="blog-article blog-article--post">
       <header class="blog-header">
@@ -99,6 +110,9 @@ const pillar = categoryMeta(category).pillar;
             class="blog-cover"
             src={coverImage}
             alt={coverImageAlt ?? title}
+            title={cover?.title}
+            width={cover?.width}
+            height={cover?.height}
             loading="eager"
             decoding="async"
           />

@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/cms/fetch-content.mjs --dev",
     "dev": "astro dev",
+    "prebuild": "node scripts/cms/fetch-content.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",

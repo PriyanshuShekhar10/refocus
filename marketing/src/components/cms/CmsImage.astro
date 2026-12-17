@@ -1,0 +1,51 @@
+---
+// One image from the site content API. https images (uploads on Vercel Blob)
+// go through Astro's build-time optimiser as AVIF/WebP with a fallback;
+// site paths (/x.png from public/) are served as they are.
+import { Picture } from "astro:assets";
+import type { CmsImg } from "../../lib/cms/content";
+
+export interface Props {
+  image: CmsImg;
+  class?: string;
+  /** Widths for the responsive srcset. */
+  widths?: number[];
+}
+
+const { image, class: className, widths } = Astro.props;
+const alt = image.decorative ? "" : image.alt;
+const eager = image.priority === true;
+const remote = /^https:\/\//.test(image.src);
+const sizes = image.sizes ?? "(max-width: 760px) 100vw, 720px";
+const dims = image.width && image.height ? { width: image.width, height: image.height } : { inferSize: true as const };
+---
+
+{
+  remote ? (
+    <Picture
+      src={image.src}
+      {...dims}
+      alt={alt}
+      title={image.title}
+      formats={["avif", "webp"]}
+      widths={widths ?? [480, 720, 1080, 1440].filter((w) => !image.width || w <= image.width)}
+      sizes={sizes}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      fetchpriority={eager ? "high" : undefined}
+      class={className}
+    />
+  ) : (
+    <img
+      src={image.src}
+      alt={alt}
+      title={image.title}
+      width={image.width}
+      height={image.height}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      fetchpriority={eager ? "high" : undefined}
+      class={className}
+    />
+  )
+}

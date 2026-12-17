@@ -1,18 +1,14 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import styles from "./Homepage.module.css";
 import { Mascot } from "./Mascot";
-import { url } from "../../lib/config";
+import { APP_URL } from "../../lib/config";
+import { homeDefaults, type SessionsContent } from "./content";
 
-type Length = { minutes: 25 | 50 | 75; name: string; recommended?: boolean };
-
-const LENGTHS: Length[] = [
-  { minutes: 25, name: "sprint" },
-  { minutes: 50, name: "deep work", recommended: true },
-  { minutes: 75, name: "marathon" },
-];
-
-export function Sessions() {
-  const [selected, setSelected] = useState<25 | 50 | 75>(50);
+export function Sessions({ content }: { content?: SessionsContent }) {
+  const c = content ?? homeDefaults(APP_URL).sessions;
+  const LENGTHS = c.lengths;
+  const [selected, setSelected] = useState<number>(c.defaultMinutes);
+  const fill = (s: string) => s.replaceAll("{minutes}", String(selected));
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -33,11 +29,11 @@ export function Sessions() {
   return (
     <section className={`${styles.block} ${styles.center}`} id="sessions">
       <div className={styles.sessionsWrap}>
-        <h2 className={styles.sectionTitle}>choose your focus time.</h2>
+        <h2 className={styles.sectionTitle}>{c.title}</h2>
         <div
           className={styles.lengths}
           role="radiogroup"
-          aria-label="Session length"
+          aria-label={c.radioLabel}
           onKeyDown={onKeyDown}
         >
           {LENGTHS.map((l, i) => {
@@ -59,7 +55,7 @@ export function Sessions() {
               >
                 <span className={styles.lcHead}>
                   {l.recommended ? (
-                    <span className={styles.lcBadge}>recommended</span>
+                    <span className={styles.lcBadge}>{c.badge}</span>
                   ) : (
                     <span />
                   )}
@@ -69,7 +65,7 @@ export function Sessions() {
                 </span>
                 <span className={styles.lcTime}>
                   {l.minutes}
-                  <span className={styles.lcUnit}>min</span>
+                  <span className={styles.lcUnit}>{c.unit}</span>
                 </span>
                 <span className={styles.lcName}>{l.name}</span>
               </button>
@@ -77,11 +73,8 @@ export function Sessions() {
           })}
         </div>
         <div className={styles.sessionAction}>
-          <a
-            href={url(`/auth/sign-up?duration=${selected}`)}
-            className={styles.btn}
-          >
-            start a {selected} min session
+          <a href={fill(c.ctaHref)} className={styles.btn}>
+            {fill(c.ctaLabel)}
           </a>
         </div>
       </div>

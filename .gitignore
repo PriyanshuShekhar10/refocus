@@ -48,3 +48,7 @@ graphify-out/cost.json
 .venv
 .claude
 .env*
+
+# Site content snapshot fetched before each build (scripts/cms/fetch-content.mjs)
+marketing/src/generated/
+marketing/.generated-posts/

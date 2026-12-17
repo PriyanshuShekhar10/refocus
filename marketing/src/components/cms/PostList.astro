@@ -1,0 +1,50 @@
+---
+// Latest posts (optionally one category or tag) as a "keep reading" list.
+import { getCollection } from "astro:content";
+import type { Locale } from "../../lib/cms/content";
+import { categoryHelpers } from "../../lib/categories";
+
+export interface Props {
+  locale: Locale;
+  heading?: string;
+  category?: string;
+  tag?: string;
+  limit?: number;
+}
+
+const { locale, heading, category, tag, limit = 6 } = Astro.props;
+const COLLECTION = { en: "blog", id: "blogId", fil: "blogFil", vi: "blogVi", de: "blogDe" } as const;
+const prefix = locale === "en" ? "/blog" : `/${locale}/blog`;
+const labels = categoryHelpers(locale);
+const posts = (await getCollection(COLLECTION[locale]))
+  .filter((p) => !p.data.draft)
+  .filter((p) => !category || p.data.category === category)
+  .filter((p) => !tag || (p.data.tags ?? []).includes(tag))
+  .sort((a, b) => +new Date(b.data.pubDate) - +new Date(a.data.pubDate))
+  .slice(0, limit);
+---
+
+{
+  posts.length > 0 && (
+    <section class="blog-related cms-post-list">
+      {heading && <p class="blog-eyebrow">{heading}</p>}
+      <ul class="blog-related-list">
+        {posts.map((p) => (
+          <li>
+            <a href={`${prefix}/${p.id}`}>
+              <div class="blog-related-text">
+                <h3>{p.data.title}</h3>
+                <span class="blog-related-cat">{labels.label(p.data.category)}</span>
+              </div>
+              <span class="blog-related-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

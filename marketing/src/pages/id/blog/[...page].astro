@@ -2,10 +2,11 @@
 import type { GetStaticPaths, Page } from "astro";
 import type { CollectionEntry } from "astro:content";
 import Base from "../../../layouts/Base.astro";
-import Navbar from "../../../components/Navbar";
+import SiteNavbar from "../../../components/site/SiteNavbar.astro";
 import { getCollection } from "astro:content";
 import { SITE_URL } from "../../../lib/seo";
-import { LOCALE_CATEGORY_IDS } from "../../../lib/categories";
+import { categoryIdsFor } from "../../../lib/categories";
+const LOCALE_CATEGORY_IDS = categoryIdsFor("id");
 import { CATEGORIES_ID, categoryLabelId } from "../../../lib/categories-id";
 import { ID_PAGE_COPY, hreflangAlternates } from "../../../lib/i18n";
 import "../../../styles/blog.css";
@@ -57,7 +58,7 @@ const blogJsonLd = {
   hreflangAlternates={hreflangAlternates("/id/blog")}
 >
   <div class="blog">
-    <Navbar client:load />
+    <SiteNavbar />
 
     <section class="blog-index">
       <header class="blog-index-head">

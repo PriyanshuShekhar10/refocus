@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import BlockRenderer from "../../components/cms/BlockRenderer.astro";
 import BlogPost from "../../layouts/BlogPost.astro";
 import { SITE_URL, publisherJsonLd, breadcrumbJsonLd, faqJsonLd } from "../../lib/seo";
 import { categoryLabel } from "../../lib/categories";
@@ -30,7 +31,7 @@ const { Content } = await render(post);
 
 const site = SITE_URL;
 const canonical = `/blog/${post.id}`;
-const ogImage = post.data.coverImage ?? `/open-graph/${post.id}.png`;
+const ogImage = post.data.seo?.ogImage ?? post.data.coverImage ?? `/open-graph/${post.id}.png`;
 
 const words = (post.body ?? "").trim().split(/\s+/).filter(Boolean).length;
 const minutes = Math.max(1, Math.round(words / 200));
@@ -63,6 +64,7 @@ const breadcrumb = breadcrumbJsonLd([
 ---
 
 <BlogPost
+  seo={post.data.seo}
   title={post.data.title}
   description={post.data.description}
   canonical={canonical}
@@ -76,6 +78,7 @@ const breadcrumb = breadcrumbJsonLd([
   ogImage={ogImage}
   coverImage={post.data.coverImage}
   coverImageAlt={post.data.coverImageAlt}
+  cover={post.data.cover}
   jsonLd={[
     blogPostingJsonLd,
     breadcrumb,
@@ -84,5 +87,11 @@ const breadcrumb = breadcrumbJsonLd([
       : []),
   ]}
 >
-  <Content />
+  {
+    post.data.blocks ? (
+      <BlockRenderer blocks={post.data.blocks} locale="en" />
+    ) : (
+      <Content />
+    )
+  }
 </BlogPost>

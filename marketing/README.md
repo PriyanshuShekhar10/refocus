@@ -64,7 +64,8 @@ Cloudflare Pages (production) also needs Function env:
 
 Goal: **useful, searchable content that ranks** — not product pitches. Posts should help people even if they never try Refocus. Soft brand mentions are optional; outbound links to real resources are required.
 
-- Content: `src/content/blog/*.md`
+- Content: pages, posts, navigation, footer, categories and redirects come from the dashboard's site content API (`/api/site/*`). `npm run dev` / `npm run build` first fetch `/api/site/export` into `src/generated/site-content.json` (`scripts/cms/fetch-content.mjs`); set `SITE_CONTENT_FILE=path` to build from a saved export.
+- Parity check: `node scripts/cms/parity.mjs <old dist> <new dist>` compares two builds page by page.
 - Listing: `/blog` · Post: `/blog/<slug>`
 - Sitemap: `/sitemap.xml` (includes posts)
 

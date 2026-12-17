@@ -1,0 +1,52 @@
+/*
+ * Styles for content blocks added through the site content API (images,
+ * buttons, callouts, video…). Loaded only by pages that use them, so other
+ * pages are untouched. Colours and shapes follow src/styles/blog.css.
+ */
+.cms-figure { margin: 28px 0; }
+.cms-figure img { display: block; width: 100%; height: auto; border-radius: 18px; border: 2px solid var(--line, #e5e5e5); }
+.cms-figure figcaption { margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-soft, #777); text-align: center; }
+.cms-gallery { display: grid; gap: 14px; margin: 28px 0; }
+.cms-gallery .cms-figure { margin: 0; }
+.cms-gallery--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cms-gallery--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cms-gallery--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .cms-gallery--3, .cms-gallery--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cms-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+.cms-actions--center { justify-content: center; }
+.cms-actions--right { justify-content: flex-end; }
+.cms-actions a.site-btn, .cms-actions a.site-btn:hover { color: #fff; text-decoration: none; }
+.blog .cms-actions a.site-btn--white { color: var(--blue, #3b7dd8); }
+.cms-actions a.cms-btn--secondary { background: #fff; color: var(--blue, #3b7dd8); border: 2px solid var(--blue-mid, #b9d3f3); box-shadow: 0 4px 0 var(--blue-mid, #b9d3f3); }
+.cms-actions a.cms-btn--secondary:hover { background: var(--blue-wash, #f3f8fe); color: var(--blue-deep, #2a5fa8); }
+.cms-actions a.cms-btn--link { font-weight: 800; color: var(--blue, #3b7dd8); }
+.cms-actions a svg { flex: none; }
+.cms-callout { margin: 28px 0; padding: 18px 22px; border-radius: 18px; border: 2px solid var(--blue-mid, #b9d3f3); border-bottom-width: 4px; background: var(--blue-wash, #f3f8fe); }
+.cms-callout--tip { border-color: #a7dfb9; background: #f1fbf4; }
+.cms-callout--warning { border-color: #f3c98b; background: #fff8ec; }
+.cms-callout > * + * { margin-top: 10px; }
+.cms-callout-title { font-weight: 800; color: var(--ink, #3c3c3c); }
+.cms-quote { margin: 28px 0; padding: 4px 0 4px 20px; border-left: 4px solid var(--blue, #3b7dd8); }
+.blog .blog-prose .cms-quote { border: 0; border-left: 4px solid var(--blue, #3b7dd8); border-radius: 0; background: none; padding: 4px 0 4px 20px; }
+.cms-quote p { font-size: 1.12em; line-height: 1.55; color: var(--ink, #3c3c3c); }
+.cms-quote footer { margin-top: 8px; font-size: 14px; color: var(--ink-soft, #777); }
+.cms-video { position: relative; margin: 28px 0; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; border: 2px solid var(--line, #e5e5e5); background: #000; }
+.cms-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cms-spacer--sm { height: 16px; }
+.cms-spacer--md { height: 32px; }
+.cms-spacer--lg { height: 64px; }
+.cms-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 28px 0; }
+.cms-stat { display: flex; flex-direction: column-reverse; padding: 18px; border-radius: 18px; border: 2px solid var(--line, #e5e5e5); border-bottom-width: 4px; background: #fff; }
+.cms-stat dd { margin: 0; font-family: var(--font-bricolage, inherit); font-size: 34px; font-weight: 800; line-height: 1.1; color: var(--blue, #3b7dd8); }
+.cms-stat dt { margin-top: 6px; font-size: 14px; color: var(--ink-soft, #777); }
+.cms-testimonials { margin: 32px 0; }
+.cms-testimonial blockquote { margin: 0; padding: 0; border: 0; background: none; }
+.cms-testimonial figcaption { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
+.cms-testimonial-name { font-weight: 800; color: var(--ink, #3c3c3c); }
+.cms-testimonial-role { color: var(--ink-soft, #777); }
+.cms-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.cms-card-img { display: block; width: 100%; height: auto; margin-bottom: 12px; border-radius: 12px; }
+.cms-pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.pricing-period { margin-left: 6px; font-size: 15px; color: var(--ink-soft, #777); }

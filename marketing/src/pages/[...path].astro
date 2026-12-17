@@ -1,0 +1,23 @@
+---
+// Every page from the site content API except the homepage (index.astro)
+// and the error pages (404.astro, 500.astro), in all languages.
+import { getCollection } from "astro:content";
+import PageView from "../components/cms/PageView.astro";
+import { pageUrlPath, type CmsPage } from "../lib/cms/content";
+
+export async function getStaticPaths() {
+  const pages = await getCollection("pages");
+  return pages
+    .map((p) => p.data as unknown as CmsPage)
+    .filter((p) => p.template !== "home")
+    .filter((p) => !(p.locale === "en" && ["/", "/404", "/500"].includes(p.path)))
+    .map((page) => ({
+      params: { path: pageUrlPath(page.locale, page.path).slice(1) || undefined },
+      props: { page },
+    }));
+}
+
+const { page } = Astro.props as { page: CmsPage };
+---
+
+<PageView page={page} />

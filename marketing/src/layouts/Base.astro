@@ -24,6 +24,10 @@ export interface Props {
   lang?: string;
   /** hreflang alternates; defaults to the cluster for `canonical` */
   hreflangAlternates?: { hreflang: string; href: string }[];
+  /** twitter:card (default summary_large_image) */
+  twitterCard?: "summary" | "summary_large_image";
+  /** <meta name="keywords"> */
+  keywords?: string[];
 }
 
 const {
@@ -39,6 +43,8 @@ const {
   jsonLd = [],
   lang = "en",
   hreflangAlternates: hreflangProp = [],
+  twitterCard = "summary_large_image",
+  keywords = [],
 } = Astro.props;
 
 const site = SITE_URL;
@@ -80,6 +86,7 @@ const posthogHost = (
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {keywords.length > 0 && <meta name="keywords" content={keywords.join(", ")} />}
     {robots && <meta name="robots" content={robots} />}
     <meta name="theme-color" content={THEME_COLOR} />
     <!-- Safari on iPhone shows its "Open in the App Store" banner. -->
@@ -116,7 +123,7 @@ const posthogHost = (
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content={twitterCard} />
     <meta name="twitter:title" content={ogTitle} />
     <meta name="twitter:description" content={ogDescription} />
     <meta name="twitter:image" content={twitterImage} />
@@ -246,7 +253,7 @@ const posthogHost = (
       jsonLd.map((entry) => (
         <script
           type="application/ld+json"
-          set:html={JSON.stringify(entry)}
+          set:html={JSON.stringify(entry).replace(/</g, "\\u003c")}
         />
       ))
     }

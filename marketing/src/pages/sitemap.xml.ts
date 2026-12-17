@@ -4,6 +4,7 @@ import { SITE_URL } from "../lib/seo";
 import { CATEGORY_IDS } from "../lib/categories";
 import { IS_US } from "../lib/site";
 import { hreflangAlternates, isLocalePath } from "../lib/i18n";
+import { LOCALES, pageUrlPath, type CmsPage } from "../lib/cms/content";
 
 const site = SITE_URL;
 
@@ -56,115 +57,41 @@ export const GET: APIRoute = async () => {
     ? new Date(latestPostDe).toISOString()
     : new Date().toISOString();
 
-  const staticEntries: Entry[] = [
-    {
-      loc: `${site}/`,
-      lastmod: new Date().toISOString(),
-      changefreq: "weekly",
-      priority: "1.0",
-    },
-    {
-      loc: `${site}/blog`,
-      lastmod: blogLastmod,
-      changefreq: "daily",
-      priority: "0.8",
-    },
-    // Core product pages.
-    {
-      loc: `${site}/features`,
-      lastmod: new Date().toISOString(),
-      changefreq: "monthly",
-      priority: "0.9",
-    },
-    {
-      loc: `${site}/pricing`,
-      lastmod: new Date().toISOString(),
-      changefreq: "monthly",
-      priority: "0.9",
-    },
-    {
-      loc: `${site}/free`,
-      lastmod: new Date().toISOString(),
-      changefreq: "weekly",
-      priority: "0.9",
-    },
-    // Topic-cluster landing pages.
-    { loc: `${site}/body-doubling`, changefreq: "monthly", priority: "0.8" },
-    { loc: `${site}/virtual-coworking`, changefreq: "monthly", priority: "0.8" },
-    { loc: `${site}/study-with-me`, changefreq: "monthly", priority: "0.8" },
-    { loc: `${site}/focus-room`, changefreq: "monthly", priority: "0.8" },
-    { loc: `${site}/study-partner`, changefreq: "monthly", priority: "0.8" },
-    // Competitor comparison / alternative pages.
-    { loc: `${site}/focusmate-alternative`, changefreq: "monthly", priority: "0.7" },
-    { loc: `${site}/flown-alternative`, changefreq: "monthly", priority: "0.7" },
-    { loc: `${site}/cofocus-alternative`, changefreq: "monthly", priority: "0.7" },
-    { loc: `${site}/studystream-alternative`, changefreq: "monthly", priority: "0.7" },
-    { loc: `${site}/about`, changefreq: "monthly", priority: "0.6" },
-    { loc: `${site}/contact`, changefreq: "yearly", priority: "0.4" },
-    { loc: `${site}/support`, changefreq: "yearly", priority: "0.4" },
-    { loc: `${site}/privacy`, changefreq: "yearly", priority: "0.3" },
-    { loc: `${site}/terms`, changefreq: "yearly", priority: "0.3" },
-    { loc: `${site}/community-guidelines`, changefreq: "yearly", priority: "0.4" },
-    { loc: `${site}/delete-account`, changefreq: "yearly", priority: "0.3" },
-    // Indonesian (id) money pages + blog index.
-    {
-      loc: `${site}/id`,
-      lastmod: new Date().toISOString(),
-      changefreq: "weekly",
-      priority: "0.9",
-    },
-    {
-      loc: `${site}/id/blog`,
-      lastmod: blogIdLastmod,
-      changefreq: "daily",
-      priority: "0.8",
-    },
-    { loc: `${site}/id/features`, changefreq: "monthly", priority: "0.9" },
-    { loc: `${site}/id/pricing`, changefreq: "monthly", priority: "0.9" },
-    { loc: `${site}/id/body-doubling`, changefreq: "monthly", priority: "0.8" },
-    { loc: `${site}/id/virtual-coworking`, changefreq: "monthly", priority: "0.8" },
-    { loc: `${site}/id/study-with-me`, changefreq: "monthly", priority: "0.8" },
-    { loc: `${site}/id/focus-room`, changefreq: "monthly", priority: "0.8" },
-    // Filipino (fil) blog-first hub.
-    {
-      loc: `${site}/fil`,
-      lastmod: new Date().toISOString(),
-      changefreq: "weekly",
-      priority: "0.8",
-    },
-    {
-      loc: `${site}/fil/blog`,
-      lastmod: blogFilLastmod,
-      changefreq: "daily",
-      priority: "0.8",
-    },
-    // Vietnamese (vi) blog-first hub.
-    {
-      loc: `${site}/vi`,
-      lastmod: new Date().toISOString(),
-      changefreq: "weekly",
-      priority: "0.8",
-    },
-    {
-      loc: `${site}/vi/blog`,
-      lastmod: blogViLastmod,
-      changefreq: "daily",
-      priority: "0.8",
-    },
-    // German (de) blog-first hub.
-    {
-      loc: `${site}/de`,
-      lastmod: new Date().toISOString(),
-      changefreq: "weekly",
-      priority: "0.8",
-    },
-    {
-      loc: `${site}/de/blog`,
-      lastmod: blogDeLastmod,
-      changefreq: "daily",
-      priority: "0.8",
-    },
-  ];
+  // Pages from the site content API (each page's `sitemap` settings), with
+  // each language's blog index after its hub page.
+  const blogIndex: Record<string, Entry> = {
+    en: { loc: `${site}/blog`, lastmod: blogLastmod, changefreq: "daily", priority: "0.8" },
+    id: { loc: `${site}/id/blog`, lastmod: blogIdLastmod, changefreq: "daily", priority: "0.8" },
+    fil: { loc: `${site}/fil/blog`, lastmod: blogFilLastmod, changefreq: "daily", priority: "0.8" },
+    vi: { loc: `${site}/vi/blog`, lastmod: blogViLastmod, changefreq: "daily", priority: "0.8" },
+    de: { loc: `${site}/de/blog`, lastmod: blogDeLastmod, changefreq: "daily", priority: "0.8" },
+  };
+  const pages = (await getCollection("pages"))
+    .map((e) => e.data as unknown as CmsPage)
+    .filter((p) => !(p.locale === "en" && (p.path === "/404" || p.path === "/500")))
+    .filter((p) => !p.seo?.noindex && p.sitemap?.include !== false);
+  const staticEntries: Entry[] = [];
+  for (const locale of LOCALES) {
+    const own = pages
+      .filter((p) => p.locale === locale)
+      .sort(
+        (a, b) =>
+          Number(b.path === "/") - Number(a.path === "/") ||
+          (b.sitemap?.priority ?? 0.5) - (a.sitemap?.priority ?? 0.5) ||
+          (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+      );
+    own.forEach((p, i) => {
+      const lastmod = p.sitemap?.lastmod;
+      staticEntries.push({
+        loc: `${site}${pageUrlPath(p.locale, p.path) === "/" ? "/" : pageUrlPath(p.locale, p.path)}`,
+        lastmod: lastmod === "build" ? new Date().toISOString() : lastmod ? new Date(lastmod).toISOString() : undefined,
+        changefreq: p.sitemap?.changefreq ?? "monthly",
+        priority: (p.sitemap?.priority ?? 0.5).toFixed(1),
+      });
+      if (i === 0 && p.path === "/") staticEntries.push(blogIndex[locale]);
+    });
+    if (!own.some((p) => p.path === "/")) staticEntries.push(blogIndex[locale]);
+  }
 
   // Category archive pages. Paginated /blog/2…N stay out of the sitemap
   // (those pages are noindex,follow — crawlable via prev/next only).

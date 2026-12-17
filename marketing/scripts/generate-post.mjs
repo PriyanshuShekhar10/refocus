@@ -17,9 +17,15 @@
  *
  * Locales: en | id | fil | vi | de
  * CI sets SKIP_IMAGE=1 and STRICT_QUALITY=1 (fail hard; no soft-accept).
+ *
+ * Publishing: posts live in the dashboard's site content API (MongoDB), not
+ * in this repo. With SITE_API_KEY set the post is created there (which
+ * rebuilds the site); without it the post is only written to
+ * .generated-posts/ for review. Existing posts (for dedupe) come from the
+ * content snapshot or the public export.
  */
 
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,6 +37,7 @@ import {
   LOCALE_IDS,
   resolveLocaleConfig,
 } from "./locale-config.mjs";
+import { createPost, loadPublishedPosts, siteApiKey, uploadImage } from "./cms/site-api.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MARKETING_DIR = resolve(__dirname, "..");
@@ -67,9 +74,8 @@ function resolveLocale() {
   return LOCALE_IDS.includes(raw) ? raw : "en";
 }
 
-function blogDirForConfig(config) {
-  return join(MARKETING_DIR, "src/content", config.contentSubdir);
-}
+/** Where posts go for review when there is no SITE_API_KEY (not published). */
+const PREVIEW_DIR = join(MARKETING_DIR, ".generated-posts");
 
 function pillarUrl(category, config) {
   const path = category.pillar?.path || config.defaultPillar.path;
@@ -458,48 +464,39 @@ async function resolveTopicProposal(
   return proposal;
 }
 
-async function getExistingMeta(blogDir, urlPrefix) {
-  if (!existsSync(blogDir)) {
-    return { titles: [], urls: [], slugs: [], categories: [], dedupTexts: [] };
-  }
-  const files = (await readdir(blogDir)).filter((f) => f.endsWith(".md"));
+async function getExistingMeta(locale, urlPrefix) {
+  const posts = await loadPublishedPosts(locale);
   const titles = [];
   const urls = [];
   const slugs = [];
   const categories = [];
   const dedupTexts = [];
-  for (const f of files) {
-    const slug = f.replace(/\.md$/, "");
-    const raw = await readFile(join(blogDir, f), "utf8");
-    const titleM = raw.match(/^title:\s*(.+)$/m);
-    const catM = raw.match(/^category:\s*(.+)$/m);
-    const title = titleM
-      ? titleM[1].replace(/^["']|["']$/g, "").trim()
-      : slug;
-    const cat = catM
-      ? catM[1].replace(/^["']|["']$/g, "").trim()
-      : "productivity";
+  for (const p of posts) {
+    const title = String(p.title || p.slug).trim();
+    const cat = String(p.category || "productivity").trim();
     titles.push(title);
-    slugs.push(slug);
+    slugs.push(p.slug);
     categories.push(cat);
-    dedupTexts.push(`${title} ${slug} ${cat}`);
-    urls.push(`${SITE}${urlPrefix}/${slug}`);
+    dedupTexts.push(`${title} ${p.slug} ${cat}`);
+    urls.push(`${SITE}${urlPrefix}/${p.slug}`);
   }
   return { titles, urls, slugs, categories, dedupTexts };
 }
 
-async function uniqueSlug(blogDir, slug) {
+/** A slug no published post uses (drafts are caught by the API's 409). */
+function uniqueSlug(existingSlugs, slug) {
+  const taken = new Set(existingSlugs);
   const base = slug || "post";
-  if (!existsSync(join(blogDir, `${base}.md`))) return base;
+  if (!taken.has(base)) return base;
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const angled = `${base}-${stamp}`;
-  if (!existsSync(join(blogDir, `${angled}.md`))) {
+  if (!taken.has(angled)) {
     console.warn(`Slug "${base}" already exists — using dated slug "${angled}".`);
     return angled;
   }
   const hour = new Date().toISOString().slice(11, 13);
   const timed = `${base}-${stamp}-${hour}`;
-  if (!existsSync(join(blogDir, `${timed}.md`))) return timed;
+  if (!taken.has(timed)) return timed;
   return `${timed}-${Math.floor(Math.random() * 1000)}`;
 }
 
@@ -1144,30 +1141,26 @@ function ensurePillarLink(body, category, config) {
   return paras.join("\n\n");
 }
 
-function toFrontmatter({ title, description, tags, category, config, faq = [] }) {
-  const pubDate = new Date().toISOString();
-  const q = (s) => JSON.stringify(String(s));
-  const tagList = Array.isArray(tags) ? tags : [];
-  if (!tagList.map((t) => String(t).toLowerCase()).includes(category.id)) {
+/** The post as the site content API takes it (one markdown block). */
+function toSitePost({ slug, locale, title, description, tags, category, config, faq = [], body }) {
+  const tagList = (Array.isArray(tags) ? tags : []).map((t) => String(t).trim().slice(0, 60)).filter(Boolean);
+  if (!tagList.map((t) => t.toLowerCase()).includes(category.id)) {
     tagList.unshift(category.id);
   }
-  const localeLine = config.localeField
-    ? `\nlocale: ${q(config.localeField)}`
-    : "";
-  return `---
-title: ${q(title)}
-description: ${q(description)}
-pubDate: ${q(pubDate)}
-category: ${q(category.id)}
-tags: [${tagList.map((t) => q(t)).join(", ")}]
-author: ${q(config.author)}${localeLine}${
-    faq.length
-      ? `\nfaq:\n${faq.map((f) => `  - q: ${q(f.q)}\n    a: ${q(f.a)}`).join("\n")}`
-      : ""
-  }
-draft: false
----
-`;
+  tagList.splice(20); // the API takes up to 20 tags
+  return {
+    slug,
+    locale,
+    status: "published",
+    title,
+    description,
+    pubDate: new Date().toISOString(),
+    category: category.id,
+    tags: tagList,
+    author: config.author,
+    faq: faq.map((f) => ({ question: String(f.q), answer: String(f.a) })),
+    body: [{ type: "markdown", props: { markdown: `${body}\n` } }],
+  };
 }
 
 function promptLooksWeak(prompt) {
@@ -1288,12 +1281,19 @@ Require a concrete physical scene (desk, room, cafe, exam desk, timer on table, 
   for (let attempt = 1; attempt <= IMAGE_ATTEMPTS; attempt++) {
     try {
       const bytes = await generateImageBytes(apiKey, prompt);
-      const outDir = join(MARKETING_DIR, "public", "blog", slug);
-      await mkdir(outDir, { recursive: true });
-      const filePath = join(outDir, "01.png");
-      await writeFile(filePath, bytes);
-      const publicSrc = `/blog/${slug}/01.png`;
-      console.log(`Illustration: wrote ${filePath} (attempt ${attempt})`);
+      let publicSrc;
+      if (siteApiKey()) {
+        const image = await uploadImage(bytes, { filename: `${slug}-01.png`, alt });
+        publicSrc = image.src;
+        console.log(`Illustration: uploaded ${publicSrc} (attempt ${attempt})`);
+      } else {
+        const outDir = join(PREVIEW_DIR, "images");
+        await mkdir(outDir, { recursive: true });
+        const filePath = join(outDir, `${slug}-01.png`);
+        await writeFile(filePath, bytes);
+        publicSrc = filePath;
+        console.log(`Illustration: wrote ${filePath} (preview only; attempt ${attempt})`);
+      }
       return injectImageMarkdown(body, afterHeading, alt, publicSrc);
     } catch (err) {
       lastErr = err;
@@ -1320,10 +1320,13 @@ async function main() {
     console.error("Missing OPENAI_API_KEY.");
     process.exit(1);
   }
+  if (!siteApiKey() && process.env.GITHUB_ACTIONS === "true") {
+    console.error("Missing SITE_API_KEY: CI runs publish through the site content API.");
+    process.exit(1);
+  }
 
   const localeKey = resolveLocale();
   const config = resolveLocaleConfig(localeKey);
-  const blogDir = blogDirForConfig(config);
   const urlPrefix = config.urlPrefix;
   const categoryId = resolveCategoryId(config);
   const category = config.categories[categoryId];
@@ -1332,7 +1335,7 @@ async function main() {
     urls: existingUrls,
     slugs: existingSlugs,
     dedupTexts,
-  } = await getExistingMeta(blogDir, urlPrefix);
+  } = await getExistingMeta(localeKey, urlPrefix);
 
   const proposal = await resolveTopicProposal(
     apiKey,
@@ -1463,7 +1466,7 @@ async function main() {
     baseSlug = `${baseSlug}-${stamp}`;
     console.warn(`Slug overlapped existing tokens — using ${baseSlug}`);
   }
-  const slug = await uniqueSlug(blogDir, baseSlug);
+  let slug = uniqueSlug(existingSlugs, baseSlug);
 
   if (shouldSkipImage()) {
     console.log("Illustration: skipped (--skip-image / SKIP_IMAGE)");
@@ -1473,20 +1476,41 @@ async function main() {
 
   if (config.id === "en") body = withAnswerFirstBlocks(body, result);
 
-  const contents = `${toFrontmatter({
+  const post = toSitePost({
+    slug,
+    locale: localeKey,
     title,
     description,
     tags: result.tags,
     category,
     config,
     faq: config.id === "en" ? result.faq : [],
-  })}\n${body}\n`;
-  const outPath = join(blogDir, `${slug}.md`);
-  await writeFile(outPath, contents, "utf8");
+    body,
+  });
 
-  console.log(`\nWrote ${outPath}`);
+  if (!siteApiKey()) {
+    const outPath = join(PREVIEW_DIR, `${localeKey}-${slug}.json`);
+    await mkdir(PREVIEW_DIR, { recursive: true });
+    await writeFile(outPath, `${JSON.stringify(post, null, 2)}\n`, "utf8");
+    console.log(`\nNo SITE_API_KEY, so nothing was published. Wrote ${outPath}`);
+    console.log(`Publish it with: curl -X POST ${"$"}{SITE_API_URL:-https://dashboard.refocus.co.in}/api/site/posts -H "Authorization: Bearer $SITE_API_KEY" -H "Content-Type: application/json" --data @${outPath}`);
+    return;
+  }
+
+  let created = await createPost(post);
+  for (let i = 0; !created.ok && i < 2; i++) {
+    // Taken by a draft or deleted post we couldn't see; try a dated slug.
+    slug = `${baseSlug}-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}${i ? `-${Math.floor(Math.random() * 1000)}` : ""}`;
+    console.warn(`${created.conflict} — retrying as "${slug}"`);
+    created = await createPost({ ...post, slug });
+  }
+  if (!created.ok) throw new Error(`Could not publish: ${created.conflict}`);
+
+  console.log(`\nPublished ${created.post.url || `${urlPrefix}/${slug}`}`);
   console.log(`Title: ${title}`);
   console.log(`URL:   ${SITE}${urlPrefix}/${slug}`);
+  console.log(`Site:  ${created.deploy?.message || "saved"}`);
+  if (created.deploy?.error) console.warn(`Rebuild: ${created.deploy.error}`);
 }
 
 main().catch((err) => {

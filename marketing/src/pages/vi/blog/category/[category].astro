@@ -1,10 +1,11 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Base from "../../../../layouts/Base.astro";
-import Navbar from "../../../../components/Navbar";
+import SiteNavbar from "../../../../components/site/SiteNavbar.astro";
 import { getCollection } from "astro:content";
 import { SITE_URL } from "../../../../lib/seo";
-import { LOCALE_CATEGORY_IDS, type LocaleCategoryId } from "../../../../lib/categories";
+import { categoryIdsFor, type LocaleCategoryId } from "../../../../lib/categories";
+const LOCALE_CATEGORY_IDS = categoryIdsFor("vi");
 import { getBlogLocale } from "../../../../lib/blog-locales";
 import "../../../../styles/blog.css";
 
@@ -12,7 +13,7 @@ const L = getBlogLocale("vi");
 
 export const getStaticPaths = (async () => {
   const posts = await getCollection("blogVi", ({ data }) => !data.draft);
-  return LOCALE_CATEGORY_IDS.map((category) => {
+  return categoryIdsFor("vi").map((category) => {
     const filtered = posts
       .filter((p) => (p.data.category ?? "productivity") === category)
       .sort((a, b) => +new Date(b.data.pubDate) - +new Date(a.data.pubDate));
@@ -54,7 +55,7 @@ const fmt = (d: Date) =>
   }]}
 >
   <div class="blog">
-    <Navbar client:load />
+    <SiteNavbar />
     <section class="blog-index">
       <header class="blog-index-head">
         <a class="blog-back" href={L.blogPath}>&larr; Blog</a>

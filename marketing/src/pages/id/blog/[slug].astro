@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import BlockRenderer from "../../../components/cms/BlockRenderer.astro";
 import BlogPostId from "../../../layouts/BlogPostId.astro";
 import { SITE_URL, publisherJsonLd, breadcrumbJsonLd } from "../../../lib/seo";
 import { categoryLabelId } from "../../../lib/categories-id";
@@ -59,6 +60,7 @@ const breadcrumb = breadcrumbJsonLd([
 ---
 
 <BlogPostId
+  seo={post.data.seo}
   title={post.data.title}
   description={post.data.description}
   canonical={canonical}
@@ -71,5 +73,11 @@ const breadcrumb = breadcrumbJsonLd([
   related={related}
   jsonLd={[blogPostingJsonLd, breadcrumb]}
 >
-  <Content />
+  {
+    post.data.blocks ? (
+      <BlockRenderer blocks={post.data.blocks} locale="id" />
+    ) : (
+      <Content />
+    )
+  }
 </BlogPostId>

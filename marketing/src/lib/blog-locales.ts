@@ -38,9 +38,10 @@ export type BlogLocaleUi = {
   };
   categoryLabel: (id?: string) => string;
   categoryMeta: (id?: string) => { label: string; description: string; intro: string; pillar: { path: string; label: string } };
-  categories: Record<LocaleCategoryId, { label: string; description: string; intro: string; pillar: { path: string; label: string } }>;
+  categories: Record<string, { label: string; description: string; intro: string; pillar: { path: string; label: string } }>;
 };
 
+import { settingsFor } from "./cms/content";
 import { CATEGORIES_ID, categoryLabelId, categoryMetaId } from "./categories-id";
 import { CATEGORIES_FIL, categoryLabelFil, categoryMetaFil } from "./categories-fil";
 import { CATEGORIES_VI, categoryLabelVi, categoryMetaVi } from "./categories-vi";
@@ -201,6 +202,23 @@ export const BLOG_LOCALES: Record<BlogLocaleKey, BlogLocaleUi> = {
   },
 };
 
+/**
+ * Blog UI text of a language. Any key of `blog` can be overridden through the
+ * site settings (`blogUi`, e.g. { "heading": "…" }); `paginationPage` takes
+ * "{cur}" and "{total}" placeholders.
+ */
 export function getBlogLocale(key: BlogLocaleKey): BlogLocaleUi {
-  return BLOG_LOCALES[key];
+  const base = BLOG_LOCALES[key];
+  const ui = settingsFor(key).blogUi;
+  if (!ui || !Object.keys(ui).length) return base;
+  const blog = { ...base.blog } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(ui)) {
+    if (k === "paginationPage") {
+      blog.paginationPage = (cur: number, total: number) =>
+        v.replaceAll("{cur}", String(cur)).replaceAll("{total}", String(total));
+    } else if (typeof blog[k] === "string") {
+      blog[k] = v;
+    }
+  }
+  return { ...base, blog: blog as BlogLocaleUi["blog"] };
 }

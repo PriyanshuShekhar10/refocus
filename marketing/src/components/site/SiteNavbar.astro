@@ -1,0 +1,12 @@
+---
+// The top navigation island with its links from the English site settings.
+// Links are only passed to the island when they differ from the built-in
+// defaults, so an unedited site renders exactly as before.
+import Navbar, { DEFAULT_NAV_LINKS } from "../Navbar";
+import { sameJson, settingsFor } from "../../lib/cms/content";
+
+const links = settingsFor("en").navLinks;
+const props = links.length && !sameJson(links, DEFAULT_NAV_LINKS) ? { links } : {};
+---
+
+<Navbar client:load {...props} />

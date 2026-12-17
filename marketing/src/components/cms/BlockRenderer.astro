@@ -1,0 +1,248 @@
+---
+// Renders content blocks from the site content API as static HTML. No block
+// ships JavaScript; images go through Astro's optimiser (CmsImage).
+import BlueCta from "../site/BlueCta.astro";
+import FaqList from "../site/FaqList.astro";
+import CmsImage from "./CmsImage.astro";
+import PostList from "./PostList.astro";
+import Pricing from "./Pricing.astro";
+import { fillPlaceholders, relFor, type CmsBlock, type Locale } from "../../lib/cms/content";
+
+export interface Props {
+  blocks: CmsBlock[];
+  locale: Locale;
+  /** Set for blocks inside a section (the stylesheet link is added once, at the top). */
+  nested?: boolean;
+}
+
+const { blocks, locale, nested = false } = Astro.props;
+const visible = (blocks ?? []).filter((b) => b && !b.hidden);
+
+// Block types styled by /cms-blocks.css. Pages without them don't load it,
+// so a page only changes when one of these blocks is added to it.
+const STYLED = new Set(["image", "gallery", "button", "buttonGroup", "callout", "quote", "video", "spacer", "stats", "testimonials", "pricing", "cardGrid"]);
+const usesStyled = (list: CmsBlock[]): boolean =>
+  list.some((b) => !b.hidden && (STYLED.has(b.type) || (b.type === "section" && usesStyled(b.props?.blocks ?? []))));
+const needsCss = !nested && usesStyled(visible);
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
+const btnClass = (variant?: string) =>
+  variant === "white"
+    ? "site-btn site-btn--white"
+    : variant === "secondary"
+      ? "site-btn cms-btn--secondary"
+      : variant === "link"
+        ? "cms-btn--link"
+        : "site-btn";
+const VIDEO_SRC = {
+  youtube: (id: string, start?: number) => `https://www.youtube-nocookie.com/embed/${id}${start ? `?start=${start}` : ""}`,
+  vimeo: (id: string, start?: number) => `https://player.vimeo.com/video/${id}${start ? `#t=${start}s` : ""}`,
+};
+---
+
+{needsCss && <link rel="stylesheet" href="/cms-blocks.css?v=1" />}
+{
+  visible.map((b, index) => (
+    <>
+      {index > 0 && " "}
+      {(() => {
+    const p = b.props ?? {};
+    switch (b.type) {
+      case "richText":
+      case "markdown": {
+        const html = fillPlaceholders(String(b.type === "markdown" ? (p.html ?? "") : (p.html ?? "")));
+        return p.className ? <div class={p.className} set:html={html} /> : <Fragment set:html={html} />;
+      }
+      case "heading": {
+        const Tag = `h${Math.min(6, Math.max(1, Number(p.level ?? 2)))}` as "h2";
+        return <Tag id={p.anchor} class={p.className}>{p.text}</Tag>;
+      }
+      case "image":
+        return (
+          <figure class={cx("cms-figure", p.className)}>
+            {p.link ? (
+              <a href={p.link}><CmsImage image={p.image} /></a>
+            ) : (
+              <CmsImage image={p.image} />
+            )}
+            {p.image.caption && <figcaption set:html={p.image.caption} />}
+          </figure>
+        );
+      case "gallery":
+        return (
+          <div class={cx("cms-gallery", `cms-gallery--${p.columns ?? 3}`, p.className)}>
+            {(p.images ?? []).map((img: CmsBlock["props"]) => (
+              <figure class="cms-figure">
+                <CmsImage image={img as never} widths={[360, 540, 720, 1080]} />
+                {img.caption && <figcaption set:html={img.caption} />}
+              </figure>
+            ))}
+          </div>
+        );
+      case "button":
+      case "buttonGroup": {
+        const buttons = b.type === "button" ? [p.button] : (p.buttons ?? []);
+        return (
+          <p class={cx("cms-actions", `cms-actions--${p.align ?? "left"}`, p.className)}>
+            {buttons.map((btn: CmsBlock["props"]) => (
+              <a
+                class={btnClass(btn.variant)}
+                href={btn.href}
+                target={btn.newTab ? "_blank" : undefined}
+                rel={relFor(btn)}
+                aria-label={btn.ariaLabel}
+              >
+                {btn.label}
+                {btn.arrow && (
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                )}
+              </a>
+            ))}
+          </p>
+        );
+      }
+      case "cta":
+        return <BlueCta title={p.title} text={p.text} href={p.href} label={p.label} more={p.more} />;
+      case "faq": {
+        const list = <FaqList items={p.items ?? []} eyebrow={p.eyebrow} heading={p.heading} label={p.label} />;
+        return p.section ? (
+          <section class="site-section">
+            <div class="site-section-inner">{list}</div>
+          </section>
+        ) : (
+          list
+        );
+      }
+      case "table":
+        return (
+          <div class={cx("blog-table", p.className)}>
+            <table>
+              {p.caption && <caption set:html={p.caption} />}
+              {(p.columns ?? []).length > 0 && (
+                <thead>
+                  <tr>
+                    {p.columns.map((c: string) => (
+                      <th scope="col" set:html={c} />
+                    ))}
+                  </tr>
+                </thead>
+              )}
+              <tbody>
+                {(p.rows ?? []).map((r: CmsBlock["props"]) => (
+                  <tr>
+                    {r.header !== undefined && <th scope="row" set:html={r.header} />}
+                    {(r.cells ?? []).map((c: string) => (
+                      <td set:html={c} />
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      case "cardGrid": {
+        const numbered = p.variant === "numbered";
+        return (
+          <>
+            {p.title && <h2 class={p.titleStyle === "kicker" ? "site-kicker" : "site-title"}>{p.title}</h2>}
+            {p.sub && <p class="site-sub" set:html={p.sub} />}
+            <div class={cx("site-card-grid", numbered && "site-card-grid--who")}>
+              {(p.cards ?? []).map((c: CmsBlock["props"], i: number) => (
+                <div class={cx("site-card", numbered && "site-card--who")}>
+                  {numbered && <span class="site-num" aria-hidden="true">{i + 1}</span>}
+                  {c.image && <CmsImage image={c.image} class="cms-card-img" widths={[360, 540, 720]} />}
+                  <h3 class="site-card-title">{c.href ? <a href={c.href}>{c.title}</a> : c.title}</h3>
+                  {c.text && <p class="site-card-text" set:html={c.text} />}
+                </div>
+              ))}
+            </div>
+          </>
+        );
+      }
+      case "steps": {
+        const items = (p.items ?? []).map((it: string) => <li set:html={it} />);
+        return p.ordered === false ? <ul class="blog-steps">{items}</ul> : <ol class="blog-steps">{items}</ol>;
+      }
+      case "callout":
+        return (
+          <aside class={`cms-callout cms-callout--${p.tone ?? "info"}`}>
+            {p.title && <p class="cms-callout-title">{p.title}</p>}
+            <Fragment set:html={fillPlaceholders(String(p.html ?? ""))} />
+          </aside>
+        );
+      case "quote":
+        return (
+          <blockquote class="cms-quote">
+            <p set:html={p.text} />
+            {p.cite && <footer>— {p.citeHref ? <a href={p.citeHref}>{p.cite}</a> : p.cite}</footer>}
+          </blockquote>
+        );
+      case "video":
+        return (
+          <div class="cms-video">
+            <iframe
+              src={VIDEO_SRC[p.provider as "youtube" | "vimeo"](p.videoId, p.start)}
+              title={p.title}
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen
+            />
+          </div>
+        );
+      case "divider":
+        return <hr class="blog-divider" />;
+      case "spacer":
+        return <div class={`cms-spacer cms-spacer--${p.size ?? "md"}`} aria-hidden="true" />;
+      case "postList":
+        return <PostList locale={locale} heading={p.heading} category={p.category} tag={p.tag} limit={p.limit} />;
+      case "pricing":
+        return <Pricing blockId={b.id} tiers={p.tiers ?? []} updated={p.updated} />;
+      case "stats":
+        return (
+          <dl class="cms-stats">
+            {(p.items ?? []).map((s: CmsBlock["props"]) => (
+              <div class="cms-stat">
+                <dt>{s.label}</dt>
+                <dd>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        );
+      case "testimonials":
+        return (
+          <section class="cms-testimonials">
+            {p.heading && <h2 class="site-title">{p.heading}</h2>}
+            <div class="site-card-grid">
+              {(p.items ?? []).map((t: CmsBlock["props"]) => (
+                <figure class="site-card cms-testimonial">
+                  <blockquote>
+                    <p>{t.quote}</p>
+                  </blockquote>
+                  <figcaption>
+                    {t.avatar && <CmsImage image={t.avatar} class="cms-avatar" widths={[96, 192]} />}
+                    <span class="cms-testimonial-name">{t.name}</span>
+                    {t.role && <span class="cms-testimonial-role">{t.role}</span>}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        );
+      case "section":
+        return (
+          <section
+            class={cx("site-section", p.rule && "site-section--rule", p.className)}
+            id={p.anchor}
+            aria-label={p.ariaLabel}
+          >{" "}<div class={cx("site-section-inner", p.wide && "site-section-inner--wide")}>{" "}<Astro.self blocks={p.blocks ?? []} locale={locale} nested />{" "}</div>{" "}</section>
+        );
+      default:
+        return null;
+    }
+      })()}
+    </>
+  ))
+}
