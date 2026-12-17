@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
+import { createDoc, siteDb } from "@/lib/site/store";
+import { isMigrated } from "@/lib/site/legacy";
+import { errorResponse } from "@/lib/site/errors";
 import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/ratelimit";
 import {
   BLOG_POSTS_COLLECTION,
@@ -33,6 +36,48 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Validation failed", details: result.errors }, { status: 400 });
   }
   const { post } = result;
+
+  // After the content migration, posts live in site_posts (the full site API).
+  const siteDatabase = await getDb();
+  if (await isMigrated(siteDatabase)) {
+    try {
+      const created = await createDoc(
+        await siteDb(),
+        "post",
+        {
+          slug: post.slug,
+          locale: "en",
+          status: "published",
+          title: post.title,
+          description: post.description,
+          category: post.category,
+          tags: post.tags,
+          author: post.author,
+          ...(post.coverImage ? { coverImage: { src: post.coverImage, alt: post.coverImageAlt ?? post.title } } : {}),
+          faq: post.faq.map((f) => ({ question: f.q, answer: f.a })),
+          body: [{ type: "markdown", props: { markdown: post.markdown } }],
+        },
+        { keyName: "legacy /api/blog/publish", scopes: ["write", "publish"] },
+      );
+      const deploy = await triggerBlogDeploy();
+      if (!deploy.ok) console.error("[blog/publish] deploy trigger failed:", deploy.error);
+      return NextResponse.json(
+        {
+          ok: true,
+          slug: post.slug,
+          url: `${BLOG_SITE_URL}/blog/${post.slug}`,
+          version: created.doc.version,
+          status: deploy.ok ? "publishing" : "saved",
+          message: deploy.ok
+            ? "Saved. The blog is rebuilding; the post will be live in about 2–3 minutes."
+            : "Saved, but the site rebuild couldn't be started. It will appear on the next deploy.",
+        },
+        { status: 201 },
+      );
+    } catch (err) {
+      return errorResponse(err);
+    }
+  }
 
   // Don't collide with posts already on the site (including file-based ones).
   const live = await fetch(`${BLOG_SITE_URL}/blog/${post.slug}`, { method: "HEAD", redirect: "manual" }).catch(() => null);

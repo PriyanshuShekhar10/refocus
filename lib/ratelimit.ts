@@ -14,7 +14,8 @@ export type RateLimitType =
   | "report" // User content reports
   | "admin_mail" // Admin mailbox sends
   | "admin_updates" // Admin product updates
-  | "blog_publish"; // External blog publishing API
+  | "blog_publish" // External blog publishing API
+  | "site_api"; // Site content API (per key)
 
 interface RateLimitConfig {
   requests: number;
@@ -31,6 +32,7 @@ const RATE_LIMIT_CONFIGS: Record<RateLimitType, RateLimitConfig> = {
   admin_mail: { requests: 20, window: "1 h" },
   admin_updates: { requests: 30, window: "1 h" },
   blog_publish: { requests: 20, window: "1 h" },
+  site_api: { requests: 300, window: "1 m" },
 };
 
 type BucketState = Map<string, number[]>;

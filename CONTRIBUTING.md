@@ -121,7 +121,7 @@ There is **no** `marketing/` directory on `test-dash`.
 refocus/
 ├── marketing/                    # Astro site
 │   ├── src/pages/                # /, /career, /blog, ...
-│   ├── src/content/blog/         # Markdown posts
+│   ├── src/components/cms/       # Renders pages/posts from the site content API
 │   ├── scripts/generate-post.mjs # OpenAI blog generator
 │   └── functions/_middleware.ts  # Logged-in → dashboard redirect
 └── .github/workflows/deploy-marketing.yml

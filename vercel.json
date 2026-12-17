@@ -103,6 +103,102 @@
     {
       "path": "/api/cron/session-reminders/h/23",
       "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/0",
+      "schedule": "10 0 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/1",
+      "schedule": "10 1 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/2",
+      "schedule": "10 2 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/3",
+      "schedule": "10 3 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/4",
+      "schedule": "10 4 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/5",
+      "schedule": "10 5 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/6",
+      "schedule": "10 6 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/7",
+      "schedule": "10 7 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/8",
+      "schedule": "10 8 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/9",
+      "schedule": "10 9 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/10",
+      "schedule": "10 10 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/11",
+      "schedule": "10 11 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/12",
+      "schedule": "10 12 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/13",
+      "schedule": "10 13 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/14",
+      "schedule": "10 14 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/15",
+      "schedule": "10 15 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/16",
+      "schedule": "10 16 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/17",
+      "schedule": "10 17 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/18",
+      "schedule": "10 18 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/19",
+      "schedule": "10 19 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/20",
+      "schedule": "10 20 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/21",
+      "schedule": "10 21 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/22",
+      "schedule": "10 22 * * *"
+    },
+    {
+      "path": "/api/cron/site-scheduled/h/23",
+      "schedule": "10 23 * * *"
     }
   ]
 }
