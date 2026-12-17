@@ -121,7 +121,7 @@ export function CalendarHeader({
 
         <h2
           className="truncate text-[21px] font-extrabold tracking-[-0.02em] text-rf-ink"
-          title={`Times shown in ${timeZone.replace(/_/g, " ")}`}
+          title={mounted ? `Times shown in ${timeZone.replace(/_/g, " ")}` : undefined}
         >
           {rangeLabel}
         </h2>

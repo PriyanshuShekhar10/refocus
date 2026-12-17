@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CalendarEvent } from "@/types/calendar";
 import { clamp } from "@/lib/utils";
+import { useHasMounted } from "@/hooks/useHasMounted";
 import { formatLocalTime } from "@/lib/localTime";
 import {
   addDaysInTimeZone,
@@ -196,8 +197,14 @@ export function useCalendarGrid({
     [stepMinutes, rowPx],
   );
 
+  // The server renders in UTC, and React doesn't correct mismatched inline
+  // styles while hydrating, so a server-rendered line stays at the GMT position
+  // until the next minute tick. Only place it once we're in the browser.
+  const mounted = useHasMounted();
+
   // Calculate "now" line position
   const nowLine = useMemo(() => {
+    if (!mounted) return null;
     const day0 = days[0];
     const dayLast = days[days.length - 1];
     if (!day0 || !dayLast) return null;
@@ -211,7 +218,7 @@ export function useCalendarGrid({
 
     const m = minutesOfDayInTimeZone(n, timeZone) - startHour * 60;
     return clamp(minuteToPx(m), 0, minuteToPx(totalMinutes));
-  }, [days, now, startHour, totalMinutes, minuteToPx, timeZone]);
+  }, [mounted, days, now, startHour, totalMinutes, minuteToPx, timeZone]);
 
   // Auto-scroll to current time once per visible range
   useEffect(() => {
